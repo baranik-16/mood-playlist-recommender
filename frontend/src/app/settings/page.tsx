@@ -1,0 +1,495 @@
+"use client";
+
+import {
+  AlertTriangle,
+  BrainCircuit,
+  Check,
+  Database,
+  ExternalLink,
+  Link2Off,
+  ShieldCheck,
+} from "lucide-react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+
+import { AppShell } from "@/components/AppShell";
+import { api } from "@/lib/api";
+import type {
+  CatalogStatus,
+  EmotionModelStatus,
+  SpotifyStatus,
+  User,
+} from "@/lib/types";
+
+const languageOptions = [
+  ["english", "English"],
+  ["tamil", "Tamil"],
+  ["telugu", "Telugu"],
+  ["hindi", "Hindi"],
+] as const;
+
+function subscribeToLocation(callback: () => void) {
+  window.addEventListener("popstate", callback);
+  return () => window.removeEventListener("popstate", callback);
+}
+
+function getLocationSearch() {
+  return window.location.search;
+}
+
+function getServerLocationSearch() {
+  return "";
+}
+
+export default function SettingsPage() {
+  const [user, setUser] = useState<User | null>(null);
+  const [exploration, setExploration] = useState(35);
+  const [languages, setLanguages] = useState<string[]>([]);
+  const [spotify, setSpotify] = useState<SpotifyStatus | null>(null);
+  const [emotionModel, setEmotionModel] = useState<EmotionModelStatus | null>(null);
+  const [catalog, setCatalog] = useState<CatalogStatus | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [spotifyBusy, setSpotifyBusy] = useState(false);
+
+  const locationSearch = useSyncExternalStore(
+    subscribeToLocation,
+    getLocationSearch,
+    getServerLocationSearch,
+  );
+
+  const spotifyCallbackMessage = useMemo(() => {
+    if (!locationSearch) return null;
+
+    const params = new URLSearchParams(locationSearch);
+    const state = params.get("spotify");
+    const spotifyError = params.get("spotify_error");
+
+    if (state === "connected") {
+      return "Spotify connected successfully.";
+    }
+
+    if (state === "denied") {
+      return "Spotify connection was cancelled.";
+    }
+
+    if (state === "error") {
+      return spotifyError
+        ? `Spotify connection failed: ${spotifyError}`
+        : "Spotify could not be connected. Check the backend credentials and redirect URI.";
+    }
+
+    return null;
+  }, [locationSearch]);
+
+  const displayedMessage = message ?? spotifyCallbackMessage;
+
+  async function refreshSpotifyStatus() {
+    try {
+      setSpotify(await api.spotifyStatus());
+    } catch {
+      setSpotify(null);
+    }
+  }
+
+  useEffect(() => {
+    api
+      .me()
+      .then((u) => {
+        setUser(u);
+        setExploration(Math.round(u.exploration_default * 100));
+        setLanguages(u.preferred_languages ?? []);
+      })
+      .catch(() => {});
+
+    api
+      .spotifyStatus()
+      .then(setSpotify)
+      .catch(() => setSpotify(null));
+
+    api
+      .emotionModelStatus()
+      .then(setEmotionModel)
+      .catch(() => setEmotionModel(null));
+
+    api
+      .catalogStatus()
+      .then(setCatalog)
+      .catch(() => setCatalog(null));
+  }, []);
+
+  function toggleLanguage(language: string) {
+    setLanguages((current) =>
+      current.includes(language)
+        ? current.filter((item) => item !== language)
+        : [...current, language],
+    );
+  }
+
+  async function save() {
+    if (!user) return;
+
+    const updated = await api.updatePreferences({
+      exploration_default: exploration / 100,
+      preferred_languages: languages,
+    });
+
+    setUser(updated);
+    setLanguages(updated.preferred_languages ?? []);
+    setSaved(true);
+    window.setTimeout(() => setSaved(false), 1600);
+  }
+
+  async function connectSpotify() {
+    setSpotifyBusy(true);
+    setMessage(null);
+
+    try {
+      const response = await api.spotifyConnect();
+      window.location.href = response.authorize_url;
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Could not start Spotify connection",
+      );
+      setSpotifyBusy(false);
+    }
+  }
+
+  async function disconnectSpotify() {
+    setSpotifyBusy(true);
+    setMessage(null);
+
+    try {
+      await api.spotifyDisconnect();
+      await refreshSpotifyStatus();
+      setMessage("Spotify disconnected from this app.");
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Could not disconnect Spotify",
+      );
+    } finally {
+      setSpotifyBusy(false);
+    }
+  }
+
+  return (
+    <AppShell>
+      <div className="mx-auto max-w-4xl">
+        <p className="kicker">Settings</p>
+        <h1 className="mt-2 text-4xl font-semibold tracking-[-.05em]">
+          Tune the system around you.
+        </h1>
+
+        <section className="card mt-7 p-6">
+          <h2 className="text-lg font-semibold">Profile</h2>
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
+            <label className="text-sm font-medium">
+              Name
+              <input
+                className="input mt-2"
+                value={user?.display_name ?? ""}
+                disabled
+              />
+            </label>
+            <label className="text-sm font-medium">
+              Email
+              <input
+                className="input mt-2"
+                value={user?.email ?? ""}
+                disabled
+              />
+            </label>
+          </div>
+        </section>
+
+        <section className="card mt-5 p-6">
+          <h2 className="text-lg font-semibold">Music languages</h2>
+          <p className="mt-1 text-sm leading-6 text-[#6e6e67]">
+            Saved languages influence every playlist. At least half of a playlist
+            will come from your selected languages when no language is explicitly
+            requested.
+          </p>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            {languageOptions.map(([value, label]) => {
+              const selected = languages.includes(value);
+
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => toggleLanguage(value)}
+                  className={`rounded-full border px-4 py-2.5 text-sm font-medium transition ${
+                    selected
+                      ? "border-[#171713] bg-[#171713] text-white"
+                      : "border-[#deddd6] bg-white hover:border-[#b8b5aa]"
+                  }`}
+                >
+                  {label}
+                  {selected ? " ✓" : ""}
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="mt-3 text-xs leading-5 text-[#77776f]">
+            A language written directly in your mood request takes priority. For
+            example, “I want sad Tamil songs” produces a Tamil-only playlist for
+            that session.
+          </p>
+
+          <button
+            onClick={save}
+            className="secondary mt-4 flex items-center gap-2"
+          >
+            {saved && <Check size={15} />} Save language preferences
+          </button>
+        </section>
+
+        <section className="card mt-5 p-6">
+          <h2 className="text-lg font-semibold">Default discovery level</h2>
+          <p className="mt-1 text-sm text-[#6e6e67]">
+            This becomes the starting point for the Familiar ↔ Discover control.
+          </p>
+
+          <div className="mt-5 flex items-center gap-5">
+            <span className="text-sm">Familiar</span>
+            <input
+              className="w-full accent-[#6c5ce7]"
+              type="range"
+              min="0"
+              max="100"
+              value={exploration}
+              onChange={(e) => setExploration(Number(e.target.value))}
+            />
+            <span className="text-sm">Discover</span>
+            <b className="w-12 text-right">{exploration}%</b>
+          </div>
+
+          <button
+            onClick={save}
+            className="secondary mt-5 flex items-center gap-2"
+          >
+            {saved && <Check size={15} />} Save preferences
+          </button>
+        </section>
+
+        <section className="card mt-5 p-6">
+          <div className="flex flex-col justify-between gap-5 md:flex-row md:items-start">
+            <div className="max-w-2xl">
+              <h2 className="text-lg font-semibold">Spotify</h2>
+              <p className="mt-1 text-sm leading-6 text-[#6e6e67]">
+                Connect Spotify to resolve each recommended song to its exact
+                Spotify track and export the complete generated playlist.
+              </p>
+
+              <div className="mt-4 flex items-start gap-2 rounded-xl bg-[#f4f8f5] p-3 text-xs leading-5 text-[#4e6656]">
+                <ShieldCheck size={15} className="mt-0.5 shrink-0" />
+                <span>
+                  We never ask for or store your Spotify password. Spotify handles
+                  sign-in and consent directly through OAuth; this app only stores
+                  encrypted OAuth tokens after you approve access.
+                </span>
+              </div>
+            </div>
+
+            {spotify?.connected ? (
+              <button
+                onClick={disconnectSpotify}
+                disabled={spotifyBusy}
+                className="secondary flex shrink-0 items-center gap-2"
+              >
+                <Link2Off size={15} />
+                {spotifyBusy ? "Disconnecting…" : "Disconnect Spotify"}
+              </button>
+            ) : (
+              <button
+                onClick={connectSpotify}
+                disabled={!spotify?.configured || spotifyBusy}
+                className="primary flex shrink-0 items-center gap-2"
+              >
+                {spotifyBusy
+                  ? "Opening Spotify…"
+                  : spotify?.configured
+                    ? "Connect Spotify"
+                    : "Add Spotify app credentials"}
+                <ExternalLink size={15} />
+              </button>
+            )}
+          </div>
+
+          {spotify?.connected && (
+            <div className="mt-4 rounded-xl border border-[#cde5d5] bg-[#eef9f2] p-3 text-sm text-[#3f714e]">
+              Connected
+              {spotify.display_name ? ` as ${spotify.display_name}` : ""}. Track
+              links and playlist export are enabled.
+            </div>
+          )}
+
+          {spotify && !spotify.configured && (
+            <div className="mt-4 rounded-xl bg-[#fff3df] p-3 text-xs leading-5 text-[#79592a]">
+              Add your Spotify Developer App <b>Client ID</b> and{" "}
+              <b>Client Secret</b> to <code>backend/.env</code>, and register the
+              redirect URI{" "}
+              <code>http://127.0.0.1:8000/api/v1/spotify/callback</code> in the
+              Spotify Developer Dashboard. These are app credentials, not your
+              Spotify username/password.
+            </div>
+          )}
+
+          {displayedMessage && (
+            <p className="mt-4 rounded-xl bg-[#f4f3ee] p-3 text-sm text-[#5f5f58]">
+              {displayedMessage}
+            </p>
+          )}
+        </section>
+
+        <section className="card mt-5 p-6">
+          <div className="flex items-start gap-3">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#efedff] text-[#6456d8]">
+              <BrainCircuit size={18} />
+            </div>
+
+            <div className="min-w-0">
+              <h2 className="text-lg font-semibold">Emotion model</h2>
+              <p className="mt-1 text-sm leading-6 text-[#6e6e67]">
+                v0.4 keeps the real GoEmotions transformer inference from v0.3.
+                The deterministic rules engine is retained only as a transparent
+                development fallback.
+              </p>
+            </div>
+          </div>
+
+          {emotionModel ? (
+            <div className="mt-4 grid gap-3 md:grid-cols-2">
+              <div className="rounded-2xl border border-[#e2e0d9] bg-[#faf9f5] p-4">
+                <p className="text-xs uppercase tracking-[.12em] text-[#85857d]">
+                  Active backend
+                </p>
+                <p className="mt-1 font-semibold">{emotionModel.active_backend}</p>
+                <p className="mt-1 break-all text-xs text-[#6e6e67]">
+                  {emotionModel.active_version}
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-[#e2e0d9] bg-[#faf9f5] p-4">
+                <p className="text-xs uppercase tracking-[.12em] text-[#85857d]">
+                  Runtime state
+                </p>
+                <p className="mt-1 font-semibold">
+                  {emotionModel.loaded ? "Model loaded" : "Lazy-load pending"}
+                </p>
+                <p className="mt-1 text-xs text-[#6e6e67]">
+                  Configured mode: {emotionModel.configured_backend}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <p className="mt-4 text-sm text-[#6e6e67]">
+              Model status is unavailable.
+            </p>
+          )}
+
+          {emotionModel?.using_fallback && (
+            <div className="mt-4 flex items-start gap-2 rounded-xl bg-[#fff3df] p-3 text-xs leading-5 text-[#79592a]">
+              <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+              <span>
+                Transformer inference is not active. Install{" "}
+                <code>backend/requirements-ml.txt</code>, restart FastAPI, and
+                generate a new playlist. The backend will then load the configured
+                transformer automatically.
+              </span>
+            </div>
+          )}
+        </section>
+
+        <section className="card mt-5 p-6">
+          <div className="flex items-start gap-3">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#eaf3ff] text-[#315f9b]">
+              <Database size={18} />
+            </div>
+
+            <div className="min-w-0">
+              <h2 className="text-lg font-semibold">
+                Recommendation catalogue
+              </h2>
+              <p className="mt-1 text-sm leading-6 text-[#6e6e67]">
+                v0.4 ranks songs from a database-backed catalogue instead of a
+                hard-coded list. The bundled seed works immediately; the optional
+                catalogue setup imports the much larger public dataset used in the
+                original notebook.
+              </p>
+            </div>
+          </div>
+
+          {catalog ? (
+            <>
+              <div className="mt-4 grid gap-3 md:grid-cols-3">
+                <div className="rounded-2xl border border-[#e2e0d9] bg-[#faf9f5] p-4">
+                  <p className="text-xs uppercase tracking-[.12em] text-[#85857d]">
+                    Tracks available
+                  </p>
+                  <p className="mt-1 text-2xl font-semibold">
+                    {catalog.total_tracks.toLocaleString()}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-[#e2e0d9] bg-[#faf9f5] p-4">
+                  <p className="text-xs uppercase tracking-[.12em] text-[#85857d]">
+                    Catalogue mode
+                  </p>
+                  <p className="mt-1 font-semibold">
+                    {catalog.using_full_catalog ? "Full dataset" : "Bundled seed"}
+                  </p>
+                  <p className="mt-1 text-xs text-[#6e6e67]">
+                    {catalog.using_full_catalog
+                      ? "Dataset audio features + regional overlay"
+                      : "Curated development features"}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-[#e2e0d9] bg-[#faf9f5] p-4">
+                  <p className="text-xs uppercase tracking-[.12em] text-[#85857d]">
+                    Regional coverage
+                  </p>
+                  <p className="mt-1 text-sm font-semibold">
+                    Tamil {catalog.languages.tamil ?? 0} · Telugu{" "}
+                    {catalog.languages.telugu ?? 0} · Hindi{" "}
+                    {catalog.languages.hindi ?? 0}
+                  </p>
+                  <p className="mt-1 text-xs text-[#6e6e67]">
+                    Explicit language requests remain hard constraints.
+                  </p>
+                </div>
+              </div>
+
+              {!catalog.using_full_catalog && (
+                <div className="mt-4 rounded-xl bg-[#fff3df] p-3 text-xs leading-5 text-[#79592a]">
+                  For the large catalogue, run{" "}
+                  <code>.\scripts\setup-catalog.ps1</code> from the project root,
+                  then restart FastAPI.
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="mt-4 text-sm text-[#6e6e67]">
+              Catalogue status is unavailable.
+            </p>
+          )}
+        </section>
+
+        <section className="card mt-5 p-6">
+          <h2 className="text-lg font-semibold">Privacy</h2>
+          <p className="mt-2 text-sm leading-6 text-[#6e6e67]">
+            Mood text can be personal. Production logging should exclude raw mood
+            text by default, and account deletion/export controls remain part of
+            the next privacy pass.
+          </p>
+        </section>
+      </div>
+    </AppShell>
+  );
+}

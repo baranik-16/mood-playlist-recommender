@@ -1,0 +1,9 @@
+torch>=2.7,<3
+transformers>=4.50,<5
+datasets>=4,<5
+accelerate>=1,<2
+safetensors>=0.5,<1
+pandas>=2.2,<4
+numpy>=2,<3
+scikit-learn>=1.5,<2
+pyarrow>=18,<25

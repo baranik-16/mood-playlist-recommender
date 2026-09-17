@@ -1,0 +1,60 @@
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+venv/
+.venv/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Runtime / logs
+*.log
+logs/
+tmp/
+temp/
+
+# ML model downloads / large artifacts
+ml/artifacts/go_emotion_model_final/
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+
+# Generated large catalogue
+backend/data/catalog_full.csv
+
+# Hugging Face caches
+.cache/
+huggingface/
+
+# Test/build artifacts
+coverage/
+htmlcov/
+dist/
+build/

@@ -1,0 +1,135 @@
+track_id,spotify_track_id,track_name,artists,language,genre,valence,energy,danceability,acousticness,instrumentalness,liveness,speechiness,tempo,loudness,popularity,familiarity,contexts,feature_source,source_name
+en_h01,,Levitating,Dua Lipa,english,dance-pop,0.88,0.78,0.9,0.3064,0.03,0.1936,0.06,136.28,-6.81,96.0,0.96,party|gym|driving|walking,curated_proxy,bundled_seed
+en_h02,,No Lie,Sean Paul,english,dance-pop,0.82,0.76,0.88,0.3208,0.03,0.1912,0.06,134.4,-7.02,91.0,0.91,party|gym|driving,curated_proxy,bundled_seed
+en_h03,,Feel Invincible,Skillet,english,rock,0.72,0.91,0.55,0.2608,0.03,0.2092,0.06,144.66,-5.445,70.0,0.7,gym|driving|general,curated_proxy,bundled_seed
+en_h04,,Somewhere I Belong,Linkin Park,english,rock,0.58,0.86,0.5,0.2968,0.03,0.2032,0.06,139.96,-5.97,90.0,0.9,gym|driving|general,curated_proxy,bundled_seed
+en_h05,,On Repeat,Robin Schulz,english,electronic,0.48,0.89,0.88,0.2402,0.03,0.2068,0.06,145.58,-5.655,86.0,0.86,party|gym|driving,curated_proxy,bundled_seed
+en_h06,,'Til You Can't,Cody Johnson,english,country,0.7,0.78,0.58,0.3384,0.03,0.1936,0.06,133.72,-6.81,76.0,0.76,driving|walking|general,curated_proxy,bundled_seed
+en_s01,,Party of One,Brandi Carlile,english,singer-songwriter,0.25,0.32,0.34,0.6476,0.03,0.1384,0.06,92.24,-11.64,72.0,0.72,relaxing|general|walking,curated_proxy,bundled_seed
+en_s02,,Tell Me Why I'm Waiting,Timmies,english,lo-fi,0.22,0.29,0.38,0.6622,0.18,0.1348,0.06,89.98,-11.955,60.0,0.6,relaxing|general|sleeping,curated_proxy,bundled_seed
+en_s03,,Close Your Eyes,Peaches & Herb,english,soul,0.32,0.28,0.36,0.6704,0.03,0.1336,0.06,88.96,-12.06,38.0,0.38,relaxing|sleeping|general,curated_proxy,bundled_seed
+en_s04,,Father & Son,Lorne Balfe,english,soundtrack,0.28,0.26,0.25,0.6938,0.45,0.1312,0.06,86.36,-12.27,42.0,0.42,relaxing|studying|working,curated_proxy,bundled_seed
+en_c01,,For My Hand,Burna Boy,english,afrobeats,0.8,0.48,0.66,0.5164,0.03,0.1576,0.06,108.56,-9.96,91.0,0.91,relaxing|walking|driving,curated_proxy,bundled_seed
+en_c02,,Day by Day,Fiji Blue,english,indie-pop,0.69,0.32,0.58,0.6236,0.03,0.1384,0.06,94.16,-11.64,58.0,0.58,studying|working|relaxing|walking,curated_proxy,bundled_seed
+en_c03,,Ready Yet,Mokita,english,indie-pop,0.66,0.34,0.52,0.6172,0.03,0.1408,0.06,95.4,-11.43,50.0,0.5,studying|working|relaxing,curated_proxy,bundled_seed
+en_c04,,Autumn In New York,Bobby Timmons,english,jazz,0.35,0.24,0.3,0.7012,0.45,0.1288,0.06,85.04,-12.48,45.0,0.45,studying|working|relaxing,curated_proxy,bundled_seed
+en_a01,,Bring Me To Life,Evanescence,english,rock,0.28,0.9,0.5,0.272,0.03,0.208,0.06,143.4,-5.55,95.0,0.95,gym|driving|general,curated_proxy,bundled_seed
+en_a02,,The Devil's Bleeding Crown,Volbeat,english,metal,0.22,0.94,0.45,0.2522,0.03,0.2128,0.06,146.44,-5.13,65.0,0.65,gym|driving,curated_proxy,bundled_seed
+ta_01,,Munbe Vaa,Shreya Ghoshal,tamil,romantic,0.72,0.34,0.46,0.6232,0.03,0.1408,0.06,94.92,-11.43,90.0,0.9,relaxing|walking|general|studying,curated_proxy,bundled_seed
+ta_02,,New York Nagaram,A.R. Rahman,tamil,melody,0.24,0.28,0.34,0.6724,0.03,0.1336,0.06,88.8,-12.06,92.0,0.92,relaxing|general|walking|sleeping,curated_proxy,bundled_seed
+ta_03,,Nenjukkul Peidhidum,Hariharan,tamil,romantic,0.62,0.38,0.48,0.5964,0.03,0.1456,0.06,98.52,-11.01,91.0,0.91,relaxing|walking|general|driving,curated_proxy,bundled_seed
+ta_04,,Vaseegara,Bombay Jayashri,tamil,melody,0.66,0.27,0.43,0.6696,0.03,0.1324,0.06,88.66,-12.165,95.0,0.95,relaxing|sleeping|studying|general,curated_proxy,bundled_seed
+ta_05,,Maruvaarthai,Sid Sriram,tamil,melancholy,0.28,0.3,0.4,0.654,0.03,0.136,0.06,91.0,-11.85,92.0,0.92,relaxing|general|walking|sleeping,curated_proxy,bundled_seed
+ta_06,,Thalli Pogathey,Sid Sriram,tamil,romantic,0.31,0.42,0.49,0.5706,0.03,0.1504,0.06,102.04,-10.59,96.0,0.96,general|walking|driving|relaxing,curated_proxy,bundled_seed
+ta_07,,Kaathalae Kaathalae,Chinmayi,tamil,melancholy,0.25,0.25,0.35,0.69,0.03,0.13,0.06,86.3,-12.375,88.0,0.88,relaxing|sleeping|general,curated_proxy,bundled_seed
+ta_08,,Pachai Nirame,Hariharan,tamil,melody,0.73,0.31,0.47,0.6408,0.03,0.1372,0.06,92.42,-11.745,88.0,0.88,relaxing|walking|studying|general,curated_proxy,bundled_seed
+ta_09,,Mental Manadhil,A.R. Rahman,tamil,pop,0.83,0.7,0.78,0.368,0.03,0.184,0.06,128.44,-7.65,88.0,0.88,walking|driving|party|general,curated_proxy,bundled_seed
+ta_10,,Megham Karukatha,Dhanush,tamil,romantic-pop,0.78,0.62,0.69,0.4266,0.03,0.1744,0.06,120.84,-8.49,90.0,0.9,walking|driving|general|party,curated_proxy,bundled_seed
+ta_11,,Rowdy Baby,Dhanush,tamil,dance,0.86,0.92,0.92,0.2176,0.03,0.2104,0.06,148.48,-5.34,98.0,0.98,party|gym|driving,curated_proxy,bundled_seed
+ta_12,,Vaathi Coming,Anirudh Ravichander,tamil,dance,0.8,0.96,0.88,0.1968,0.03,0.2152,0.06,151.6,-4.92,98.0,0.98,party|gym|driving,curated_proxy,bundled_seed
+ta_13,,Arabic Kuthu,Anirudh Ravichander,tamil,dance,0.84,0.94,0.91,0.2062,0.03,0.2128,0.06,150.12,-5.13,98.0,0.98,party|gym|driving,curated_proxy,bundled_seed
+ta_14,,Enjoy Enjaami,Dhee,tamil,folk-pop,0.76,0.74,0.82,0.3392,0.03,0.1888,0.06,132.2,-7.23,96.0,0.96,party|walking|driving|general,curated_proxy,bundled_seed
+ta_15,,Kutty Story,Thalapathy Vijay,tamil,motivational,0.82,0.72,0.72,0.3616,0.03,0.1864,0.06,129.68,-7.44,94.0,0.94,walking|driving|gym|general,curated_proxy,bundled_seed
+ta_16,,Adiye,Sid Sriram,tamil,romantic,0.58,0.4,0.48,0.584,0.03,0.148,0.06,100.24,-10.8,85.0,0.85,relaxing|walking|general,curated_proxy,bundled_seed
+ta_17,,Minnalai Pidithu,Unni Menon,tamil,melody,0.68,0.3,0.48,0.646,0.03,0.136,0.06,91.64,-11.85,74.0,0.74,studying|working|relaxing|general,curated_proxy,bundled_seed
+ta_18,,Naan Pizhai,Ravi G,tamil,romantic,0.55,0.3,0.42,0.652,0.03,0.136,0.06,91.16,-11.85,90.0,0.9,relaxing|walking|general,curated_proxy,bundled_seed
+te_01,,Inkem Inkem Inkem Kaavaale,Sid Sriram,telugu,romantic,0.69,0.34,0.45,0.6242,0.03,0.1408,0.06,94.84,-11.43,95.0,0.95,relaxing|walking|general|studying,curated_proxy,bundled_seed
+te_02,,Samajavaragamana,Sid Sriram,telugu,romantic,0.75,0.42,0.55,0.5646,0.03,0.1504,0.06,102.52,-10.59,98.0,0.98,relaxing|walking|driving|general,curated_proxy,bundled_seed
+te_03,,Maate Vinadhuga,Sid Sriram,telugu,melody,0.35,0.31,0.4,0.6478,0.03,0.1372,0.06,91.86,-11.745,88.0,0.88,relaxing|general|sleeping,curated_proxy,bundled_seed
+te_04,,Vellipomaakey,Sid Sriram,telugu,melancholy,0.3,0.34,0.42,0.6272,0.03,0.1408,0.06,94.6,-11.43,89.0,0.89,relaxing|general|walking,curated_proxy,bundled_seed
+te_05,,Nee Kannu Neeli Samudram,Javed Ali,telugu,romantic,0.62,0.39,0.47,0.5912,0.03,0.1468,0.06,99.3,-10.905,91.0,0.91,relaxing|walking|general,curated_proxy,bundled_seed
+te_06,,Oh Sita Hey Rama,S.P. Charan,telugu,romantic,0.6,0.32,0.43,0.6386,0.03,0.1384,0.06,92.96,-11.64,92.0,0.92,relaxing|walking|general|studying,curated_proxy,bundled_seed
+te_07,,Priyathama Priyathama,Chinmayi,telugu,melancholy,0.27,0.28,0.37,0.6694,0.03,0.1336,0.06,89.04,-12.06,86.0,0.86,relaxing|sleeping|general,curated_proxy,bundled_seed
+te_08,,Adiga Adiga,Sid Sriram,telugu,melancholy,0.29,0.3,0.39,0.655,0.03,0.136,0.06,90.92,-11.85,90.0,0.9,relaxing|general|walking,curated_proxy,bundled_seed
+te_09,,Butta Bomma,Armaan Malik,telugu,pop,0.84,0.72,0.84,0.3496,0.03,0.1864,0.06,130.64,-7.44,99.0,0.99,party|walking|driving|general,curated_proxy,bundled_seed
+te_10,,Ramuloo Ramulaa,Anurag Kulkarni,telugu,dance,0.86,0.9,0.9,0.232,0.03,0.208,0.06,146.6,-5.55,98.0,0.98,party|gym|driving,curated_proxy,bundled_seed
+te_11,,Saranga Dariya,Mangli,telugu,folk,0.82,0.88,0.89,0.2454,0.03,0.2056,0.06,144.8,-5.76,97.0,0.97,party|gym|driving,curated_proxy,bundled_seed
+te_12,,Naatu Naatu,Rahul Sipligunj,telugu,dance,0.89,0.98,0.93,0.1794,0.03,0.2176,0.06,153.72,-4.71,99.0,0.99,party|gym|driving,curated_proxy,bundled_seed
+te_13,,Oo Antava Oo Oo Antava,Indravathi Chauhan,telugu,dance,0.74,0.86,0.9,0.2568,0.03,0.2032,0.06,143.16,-5.97,98.0,0.98,party|gym|driving,curated_proxy,bundled_seed
+te_14,,Pilla Raa,Anurag Kulkarni,telugu,romantic,0.55,0.43,0.48,0.5654,0.03,0.1516,0.06,102.82,-10.485,93.0,0.93,relaxing|walking|general,curated_proxy,bundled_seed
+te_15,,Neeli Neeli Aakasam,Sid Sriram,telugu,romantic-pop,0.78,0.57,0.62,0.4646,0.03,0.1684,0.06,115.98,-9.015,90.0,0.9,walking|driving|general,curated_proxy,bundled_seed
+te_16,,Kadalalle,Sid Sriram,telugu,romantic,0.6,0.36,0.45,0.6118,0.03,0.1432,0.06,96.56,-11.22,91.0,0.91,relaxing|walking|general,curated_proxy,bundled_seed
+te_17,,Undiporaadhey,Sid Sriram,telugu,melancholy,0.24,0.29,0.38,0.6622,0.03,0.1348,0.06,89.98,-11.955,90.0,0.9,relaxing|general|sleeping,curated_proxy,bundled_seed
+te_18,,Life of Ram,Pradeep Kumar,telugu,reflective,0.4,0.35,0.41,0.622,0.03,0.142,0.06,95.38,-11.325,86.0,0.86,walking|relaxing|general|studying,curated_proxy,bundled_seed
+hi_01,,Agar Tum Saath Ho,Alka Yagnik,hindi,melancholy,0.22,0.27,0.35,0.6776,0.03,0.1324,0.06,88.02,-12.165,99.0,0.99,relaxing|general|sleeping,curated_proxy,bundled_seed
+hi_02,,Channa Mereya,Arijit Singh,hindi,melancholy,0.24,0.36,0.41,0.6158,0.03,0.1432,0.06,96.24,-11.22,99.0,0.99,relaxing|general|walking,curated_proxy,bundled_seed
+hi_03,,Phir Le Aya Dil,Arijit Singh,hindi,ghazal-pop,0.26,0.28,0.36,0.6704,0.03,0.1336,0.06,88.96,-12.06,93.0,0.93,relaxing|sleeping|general,curated_proxy,bundled_seed
+hi_04,,Tum Hi Ho,Arijit Singh,hindi,romantic,0.3,0.35,0.4,0.623,0.03,0.142,0.06,95.3,-11.325,99.0,0.99,relaxing|general|walking,curated_proxy,bundled_seed
+hi_05,,Shayad,Arijit Singh,hindi,romantic,0.48,0.34,0.43,0.6262,0.03,0.1408,0.06,94.68,-11.43,98.0,0.98,relaxing|walking|general,curated_proxy,bundled_seed
+hi_06,,Iktara,Kavita Seth,hindi,indie-romantic,0.65,0.3,0.4,0.654,0.03,0.136,0.06,91.0,-11.85,95.0,0.95,relaxing|studying|walking|general,curated_proxy,bundled_seed
+hi_07,,Kabira,Pritam,hindi,folk-pop,0.5,0.42,0.48,0.5716,0.03,0.1504,0.06,101.96,-10.59,99.0,0.99,relaxing|walking|general,curated_proxy,bundled_seed
+hi_08,,Apna Bana Le,Arijit Singh,hindi,romantic,0.76,0.43,0.52,0.5614,0.03,0.1516,0.06,103.14,-10.485,99.0,0.99,relaxing|walking|driving|general,curated_proxy,bundled_seed
+hi_09,,Kesariya,Arijit Singh,hindi,romantic-pop,0.78,0.5,0.58,0.512,0.03,0.16,0.06,109.64,-9.75,99.0,0.99,walking|driving|general|relaxing,curated_proxy,bundled_seed
+hi_10,,Ilahi,Arijit Singh,hindi,travel-pop,0.88,0.76,0.74,0.3348,0.03,0.1912,0.06,133.28,-7.02,99.0,0.99,walking|driving|gym|general,curated_proxy,bundled_seed
+hi_11,,Ghungroo,Arijit Singh,hindi,dance-pop,0.86,0.9,0.91,0.231,0.03,0.208,0.06,146.68,-5.55,99.0,0.99,party|gym|driving,curated_proxy,bundled_seed
+hi_12,,Nashe Si Chadh Gayi,Arijit Singh,hindi,dance-pop,0.85,0.86,0.9,0.2568,0.03,0.2032,0.06,143.16,-5.97,99.0,0.99,party|gym|driving,curated_proxy,bundled_seed
+hi_13,,Zinda,Siddharth Mahadevan,hindi,motivational-rock,0.76,0.96,0.67,0.2178,0.03,0.2152,0.06,149.92,-4.92,96.0,0.96,gym|driving|general,curated_proxy,bundled_seed
+hi_14,,Lakshya,Shankar Mahadevan,hindi,motivational,0.8,0.88,0.63,0.2714,0.03,0.2056,0.06,142.72,-5.76,95.0,0.95,gym|driving|general,curated_proxy,bundled_seed
+hi_15,,Senorita,Farhan Akhtar,hindi,pop,0.88,0.72,0.82,0.3516,0.03,0.1864,0.06,130.48,-7.44,98.0,0.98,party|walking|driving|general,curated_proxy,bundled_seed
+hi_16,,Gallan Goodiyaan,Yashita Sharma,hindi,dance,0.91,0.94,0.92,0.2052,0.03,0.2128,0.06,150.2,-5.13,98.0,0.98,party|gym|driving,curated_proxy,bundled_seed
+hi_17,,Kun Faya Kun,A.R. Rahman,hindi,sufi,0.62,0.24,0.28,0.7032,0.03,0.1288,0.06,84.88,-12.48,99.0,0.99,relaxing|studying|sleeping|general,curated_proxy,bundled_seed
+hi_18,,Aashiyan,Shreya Ghoshal,hindi,feel-good,0.78,0.42,0.55,0.5646,0.03,0.1504,0.06,102.52,-10.59,91.0,0.91,walking|relaxing|general,curated_proxy,bundled_seed
+en_x01,,Blinding Lights,The Weeknd,english,synth-pop,0.78,0.8,0.82,0.302,0.03,0.196,0.06,137.36,-6.6,99.0,0.99,driving|gym|party|walking,curated_proxy,bundled_seed
+en_x02,,Someone Like You,Adele,english,ballad,0.2,0.3,0.42,0.652,0.03,0.136,0.06,91.16,-11.85,99.0,0.99,relaxing|general|sleeping,curated_proxy,bundled_seed
+en_x03,,Fix You,Coldplay,english,alternative,0.35,0.42,0.31,0.5886,0.03,0.1504,0.06,100.6,-10.59,99.0,0.99,relaxing|general|walking,curated_proxy,bundled_seed
+en_x04,,Happy,Pharrell Williams,english,pop,0.96,0.82,0.86,0.2856,0.03,0.1984,0.06,139.4,-6.39,99.0,0.99,party|walking|gym|driving,curated_proxy,bundled_seed
+en_x05,,Believer,Imagine Dragons,english,rock,0.42,0.88,0.62,0.2724,0.03,0.2056,0.06,142.64,-5.76,99.0,0.99,gym|driving|general,curated_proxy,bundled_seed
+en_x06,,Perfect,Ed Sheeran,english,romantic-pop,0.74,0.36,0.51,0.6058,0.03,0.1432,0.06,97.04,-11.22,99.0,0.99,relaxing|walking|general,curated_proxy,bundled_seed
+en_x07,,lovely,Billie Eilish,english,melancholy-pop,0.18,0.3,0.38,0.656,0.03,0.136,0.06,90.84,-11.85,99.0,0.99,relaxing|sleeping|general,curated_proxy,bundled_seed
+en_x08,,Counting Stars,OneRepublic,english,pop-rock,0.73,0.78,0.66,0.3304,0.03,0.1936,0.06,134.36,-6.81,99.0,0.99,driving|walking|gym|general,curated_proxy,bundled_seed
+en_x09,,Viva La Vida,Coldplay,english,alternative-pop,0.7,0.72,0.58,0.3756,0.03,0.1864,0.06,128.56,-7.44,99.0,0.99,driving|walking|general,curated_proxy,bundled_seed
+en_x10,,Heat Waves,Glass Animals,english,indie-pop,0.55,0.52,0.76,0.4816,0.03,0.1624,0.06,112.8,-9.54,98.0,0.98,walking|driving|general|relaxing,curated_proxy,bundled_seed
+en_x11,,As It Was,Harry Styles,english,pop,0.66,0.73,0.84,0.3434,0.03,0.1876,0.06,131.5,-7.335,99.0,0.99,walking|driving|party|general,curated_proxy,bundled_seed
+en_x12,,Flowers,Miley Cyrus,english,pop,0.86,0.68,0.87,0.3714,0.03,0.1816,0.06,127.44,-7.86,99.0,0.99,walking|driving|party|general,curated_proxy,bundled_seed
+en_x13,,Unstoppable,Sia,english,motivational-pop,0.72,0.82,0.61,0.3106,0.03,0.1984,0.06,137.4,-6.39,99.0,0.99,gym|driving|general,curated_proxy,bundled_seed
+en_x14,,Ocean Eyes,Billie Eilish,english,dream-pop,0.32,0.24,0.36,0.6952,0.03,0.1288,0.06,85.52,-12.48,98.0,0.98,relaxing|sleeping|studying,curated_proxy,bundled_seed
+en_x15,,Yellow,Coldplay,english,alternative,0.69,0.48,0.43,0.5394,0.03,0.1576,0.06,106.72,-9.96,99.0,0.99,relaxing|walking|general,curated_proxy,bundled_seed
+en_x16,,The Nights,Avicii,english,edm,0.88,0.86,0.64,0.2828,0.03,0.2032,0.06,141.08,-5.97,99.0,0.99,party|gym|driving|walking,curated_proxy,bundled_seed
+ta_x01,,Hosanna,Vijay Prakash,tamil,romantic,0.72,0.48,0.58,0.5244,0.03,0.1576,0.06,107.92,-9.96,96.0,0.96,walking|relaxing|general,curated_proxy,bundled_seed
+ta_x02,,Omana Penne,Benny Dayal,tamil,romantic,0.7,0.46,0.55,0.5398,0.03,0.1552,0.06,105.96,-10.17,92.0,0.92,walking|relaxing|general,curated_proxy,bundled_seed
+ta_x03,,Po Nee Po,Mohit Chauhan,tamil,melancholy,0.2,0.38,0.39,0.6054,0.03,0.1456,0.06,97.8,-11.01,95.0,0.95,relaxing|general|sleeping,curated_proxy,bundled_seed
+ta_x04,,Ava Enna,Karthik,tamil,melancholy,0.28,0.43,0.44,0.5694,0.03,0.1516,0.06,102.5,-10.485,94.0,0.94,relaxing|walking|general,curated_proxy,bundled_seed
+ta_x05,,Yathe Yathe,G.V. Prakash Kumar,tamil,pop,0.8,0.72,0.72,0.3616,0.03,0.1864,0.06,129.68,-7.44,90.0,0.9,walking|driving|party|general,curated_proxy,bundled_seed
+ta_x06,,Kannazhaga,Dhanush,tamil,romantic,0.63,0.36,0.45,0.6118,0.03,0.1432,0.06,96.56,-11.22,94.0,0.94,relaxing|walking|general,curated_proxy,bundled_seed
+ta_x07,,Why This Kolaveri Di,Dhanush,tamil,pop,0.7,0.74,0.78,0.3432,0.03,0.1888,0.06,131.88,-7.23,99.0,0.99,party|driving|walking|general,curated_proxy,bundled_seed
+ta_x08,,Chellamma,Anirudh Ravichander,tamil,dance-pop,0.84,0.78,0.86,0.3104,0.03,0.1936,0.06,135.96,-6.81,97.0,0.97,party|driving|walking,curated_proxy,bundled_seed
+ta_x09,,Kaavaalaa,Shilpa Rao,tamil,dance,0.82,0.9,0.91,0.231,0.03,0.208,0.06,146.68,-5.55,99.0,0.99,party|gym|driving,curated_proxy,bundled_seed
+ta_x10,,Hukum,Anirudh Ravichander,tamil,mass,0.7,0.96,0.72,0.2128,0.03,0.2152,0.06,150.32,-4.92,99.0,0.99,gym|driving|party,curated_proxy,bundled_seed
+ta_x11,,Vikram Title Track,Anirudh Ravichander,tamil,action,0.48,0.98,0.67,0.2054,0.03,0.2176,0.06,151.64,-4.71,98.0,0.98,gym|driving|party,curated_proxy,bundled_seed
+ta_x12,,Anbil Avan,Devan Ekambaram,tamil,romantic,0.78,0.52,0.58,0.4996,0.03,0.1624,0.06,111.36,-9.54,91.0,0.91,walking|relaxing|general,curated_proxy,bundled_seed
+ta_x13,,Kadhal Sadugudu,S.P.B. Charan,tamil,romantic,0.68,0.44,0.5,0.5572,0.03,0.1528,0.06,103.84,-10.38,88.0,0.88,relaxing|walking|general,curated_proxy,bundled_seed
+ta_x14,,The Life of Ram,Pradeep Kumar,tamil,reflective,0.42,0.3,0.34,0.66,0.03,0.136,0.06,90.52,-11.85,94.0,0.94,walking|relaxing|studying|general,curated_proxy,bundled_seed
+ta_x15,,Yaar Indha Saalai Oram,G.V. Prakash Kumar,tamil,romantic,0.62,0.42,0.49,0.5706,0.03,0.1504,0.06,102.04,-10.59,87.0,0.87,walking|driving|general,curated_proxy,bundled_seed
+ta_x16,,Nallai Allai,Sathya Prakash,tamil,melody,0.36,0.31,0.39,0.6488,0.03,0.1372,0.06,91.78,-11.745,91.0,0.91,relaxing|general|sleeping,curated_proxy,bundled_seed
+te_x01,,Vachindamma,Sid Sriram,telugu,romantic-pop,0.76,0.54,0.62,0.4832,0.03,0.1648,0.06,113.4,-9.33,98.0,0.98,walking|driving|general,curated_proxy,bundled_seed
+te_x02,,Srivalli,Sid Sriram,telugu,romantic,0.64,0.5,0.58,0.512,0.03,0.16,0.06,109.64,-9.75,99.0,0.99,walking|driving|general,curated_proxy,bundled_seed
+te_x03,,Samayama,Anurag Kulkarni,telugu,romantic,0.62,0.38,0.48,0.5964,0.03,0.1456,0.06,98.52,-11.01,91.0,0.91,relaxing|walking|general,curated_proxy,bundled_seed
+te_x04,,Naa Roja Nuvve,Hesham Abdul Wahab,telugu,romantic-pop,0.78,0.54,0.63,0.4822,0.03,0.1648,0.06,113.48,-9.33,93.0,0.93,walking|driving|general,curated_proxy,bundled_seed
+te_x05,,Aradhya,Sid Sriram,telugu,romantic,0.67,0.42,0.5,0.5696,0.03,0.1504,0.06,102.12,-10.59,94.0,0.94,relaxing|walking|general,curated_proxy,bundled_seed
+te_x06,,Yenti Yenti,Chinmayi,telugu,romantic,0.6,0.35,0.44,0.619,0.03,0.142,0.06,95.62,-11.325,90.0,0.9,relaxing|walking|general,curated_proxy,bundled_seed
+te_x07,,Telisiney Na Nuvvey,L.V. Revanth,telugu,melancholy,0.27,0.33,0.41,0.6344,0.03,0.1396,0.06,93.66,-11.535,87.0,0.87,relaxing|general|sleeping,curated_proxy,bundled_seed
+te_x08,,Em Sandeham Ledu,Kalyani Malik,telugu,melody,0.58,0.31,0.42,0.6458,0.03,0.1372,0.06,92.02,-11.745,82.0,0.82,relaxing|studying|general,curated_proxy,bundled_seed
+te_x09,,Mind Block,Blaaze,telugu,dance,0.82,0.92,0.88,0.2216,0.03,0.2104,0.06,148.16,-5.34,95.0,0.95,party|gym|driving,curated_proxy,bundled_seed
+te_x10,,Seeti Maar,Jaspreet Jasz,telugu,dance,0.84,0.94,0.91,0.2062,0.03,0.2128,0.06,150.12,-5.13,97.0,0.97,party|gym|driving,curated_proxy,bundled_seed
+te_x11,,Blockbuster,Shreya Ghoshal,telugu,dance,0.88,0.93,0.92,0.2114,0.03,0.2116,0.06,149.34,-5.235,96.0,0.96,party|gym|driving,curated_proxy,bundled_seed
+te_x12,,Neeve,Yazin Nizar,telugu,melody,0.34,0.34,0.4,0.6292,0.03,0.1408,0.06,94.44,-11.43,84.0,0.84,relaxing|general|walking,curated_proxy,bundled_seed
+te_x13,,Kushi Title Song,Hesham Abdul Wahab,telugu,pop,0.82,0.7,0.75,0.371,0.03,0.184,0.06,128.2,-7.65,92.0,0.92,walking|driving|party|general,curated_proxy,bundled_seed
+te_x14,,Chalona,Anirudh Ravichander,telugu,romantic-pop,0.73,0.5,0.59,0.511,0.03,0.16,0.06,109.72,-9.75,90.0,0.9,walking|driving|general,curated_proxy,bundled_seed
+te_x15,,Nee Chitram Choosi,Anurag Kulkarni,telugu,melancholy,0.38,0.34,0.42,0.6272,0.03,0.1408,0.06,94.6,-11.43,90.0,0.9,relaxing|general|walking,curated_proxy,bundled_seed
+te_x16,,Kaanunna Kalyanam,Anurag Kulkarni,telugu,melody,0.72,0.36,0.47,0.6098,0.03,0.1432,0.06,96.72,-11.22,89.0,0.89,relaxing|walking|general,curated_proxy,bundled_seed
+hi_x01,,Tujh Mein Rab Dikhta Hai,Roop Kumar Rathod,hindi,romantic,0.69,0.35,0.42,0.621,0.03,0.142,0.06,95.46,-11.325,99.0,0.99,relaxing|walking|general,curated_proxy,bundled_seed
+hi_x02,,Raabta,Arijit Singh,hindi,romantic,0.68,0.43,0.5,0.5634,0.03,0.1516,0.06,102.98,-10.485,99.0,0.99,relaxing|walking|driving|general,curated_proxy,bundled_seed
+hi_x03,,Tera Ban Jaunga,Akhil Sachdeva,hindi,romantic,0.72,0.38,0.47,0.5974,0.03,0.1456,0.06,98.44,-11.01,98.0,0.98,relaxing|walking|general,curated_proxy,bundled_seed
+hi_x04,,Hawayein,Arijit Singh,hindi,romantic,0.62,0.34,0.44,0.6252,0.03,0.1408,0.06,94.76,-11.43,99.0,0.99,relaxing|walking|general,curated_proxy,bundled_seed
+hi_x05,,Khairiyat,Arijit Singh,hindi,melancholy,0.36,0.32,0.4,0.6416,0.03,0.1384,0.06,92.72,-11.64,99.0,0.99,relaxing|general|sleeping,curated_proxy,bundled_seed
+hi_x06,,Bulleya,Amit Mishra,hindi,rock-sufi,0.46,0.74,0.58,0.3632,0.03,0.1888,0.06,130.28,-7.23,98.0,0.98,driving|walking|general,curated_proxy,bundled_seed
+hi_x07,,Zaalima,Arijit Singh,hindi,romantic,0.72,0.44,0.51,0.5562,0.03,0.1528,0.06,103.92,-10.38,99.0,0.99,relaxing|walking|general,curated_proxy,bundled_seed
+hi_x08,,Aaj Din Chadheya,Rahat Fateh Ali Khan,hindi,romantic,0.68,0.33,0.42,0.6334,0.03,0.1396,0.06,93.74,-11.535,97.0,0.97,relaxing|walking|general,curated_proxy,bundled_seed
+hi_x09,,Sooraj Dooba Hain,Arijit Singh,hindi,dance-pop,0.88,0.84,0.89,0.2702,0.03,0.2008,0.06,141.36,-6.18,99.0,0.99,party|gym|driving,curated_proxy,bundled_seed
+hi_x10,,Malang,Siddharth Mahadevan,hindi,electronic-rock,0.78,0.9,0.73,0.249,0.03,0.208,0.06,145.24,-5.55,98.0,0.98,gym|driving|party,curated_proxy,bundled_seed
+hi_x11,,Kar Gayi Chull,Badshah,hindi,dance-pop,0.9,0.92,0.93,0.2166,0.03,0.2104,0.06,148.56,-5.34,99.0,0.99,party|gym|driving,curated_proxy,bundled_seed
+hi_x12,,Jai Jai Shivshankar,Vishal Dadlani,hindi,dance,0.89,0.94,0.91,0.2062,0.03,0.2128,0.06,150.12,-5.13,99.0,0.99,party|gym|driving,curated_proxy,bundled_seed
+hi_x13,,Aankh Marey,Neha Kakkar,hindi,dance,0.91,0.92,0.94,0.2156,0.03,0.2104,0.06,148.64,-5.34,99.0,0.99,party|gym|driving,curated_proxy,bundled_seed
+hi_x14,,Kal Ho Naa Ho,Sonu Nigam,hindi,ballad,0.4,0.38,0.4,0.6044,0.03,0.1456,0.06,97.88,-11.01,99.0,0.99,relaxing|general|walking,curated_proxy,bundled_seed
+hi_x15,,Safarnama,Lucky Ali,hindi,travel,0.7,0.5,0.56,0.514,0.03,0.16,0.06,109.48,-9.75,94.0,0.94,walking|driving|general,curated_proxy,bundled_seed
+hi_x16,,Patakha Guddi,Nooran Sisters,hindi,folk-rock,0.8,0.85,0.72,0.281,0.03,0.202,0.06,140.86,-6.075,96.0,0.96,driving|gym|walking|general,curated_proxy,bundled_seed

@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #171713;
+  --muted: #6d6d65;
+  --paper: #f7f6f1;
+  --surface: #ffffff;
+  --line: #deddd6;
+  --accent: #6c5ce7;
+  --accent-soft: #eeebff;
+  --mint: #dff4e8;
+  --coral: #ff8d72;
+  --sun: #f5d86e;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--paper); }
+body {
+  margin: 0;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 90% 4%, rgba(108,92,231,.11), transparent 26rem),
+    radial-gradient(circle at 4% 90%, rgba(223,244,232,.8), transparent 28rem),
+    var(--paper);
+}
+button, input, textarea, select { font: inherit; }
+::selection { background: var(--accent-soft); }
+
+.card {
+  background: rgba(255,255,255,.86);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: 0 18px 60px rgba(32, 31, 26, .05);
+}
+
+.kicker {
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  font-size: .72rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255,255,255,.92);
+  padding: 13px 15px;
+  outline: none;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(108,92,231,.1);
+}
+
+.primary {
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: white;
+  padding: 12px 20px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .15s ease, opacity .15s ease;
+}
+.primary:hover { transform: translateY(-1px); }
+.primary:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+.secondary {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  color: var(--ink);
+  padding: 11px 18px;
+  font-weight: 650;
+  cursor: pointer;
+}

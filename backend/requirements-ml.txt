@@ -1,0 +1,5 @@
+# Install after backend/requirements.txt to enable real transformer inference.
+# PyTorch wheels are large; on Windows this can take a few minutes.
+torch>=2.7,<3
+transformers>=4.50,<5
+safetensors>=0.5,<1

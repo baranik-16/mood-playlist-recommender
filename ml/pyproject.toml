@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mood-playlist-ml"
+version = "0.3.0"
+description = "Reproducible GoEmotions training/evaluation utilities for Mood Playlist"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["src"]

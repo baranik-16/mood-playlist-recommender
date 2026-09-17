@@ -1,0 +1,24 @@
+{
+  "artifact": "original_colab_goemotions_distilbert",
+  "source_notebook": "notebooks/PROJCPBCSE209L.ipynb",
+  "base_model": "distilbert-base-uncased",
+  "problem_type": "multi_label_classification",
+  "labels": 28,
+  "max_length": 128,
+  "train_rows": 168980,
+  "test_rows": 42245,
+  "epochs": 3,
+  "learning_rate": 0.00002,
+  "weight_decay": 0.01,
+  "batch_size": 16,
+  "evaluation_threshold": 0.5,
+  "metrics_epoch_3": {
+    "eval_loss": 0.11062124371528625,
+    "micro_f1": 0.36503188667532027,
+    "micro_precision": 0.6142741820599269,
+    "micro_recall": 0.25967039364072503,
+    "subset_accuracy": 0.24095159190436738
+  },
+  "training_minutes": 102.60,
+  "note": "Metrics are copied from the uploaded notebook output. The old trained weights themselves were not present in the uploaded project, so v0.3 provides a local-artifact loader plus a reproducible retraining pipeline."
+}
