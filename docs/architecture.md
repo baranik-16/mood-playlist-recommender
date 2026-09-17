@@ -1,18 +1,22 @@
-# Architecture — v0.4
+# Architecture — v0.5
 
 ```text
 Next.js 16 / React 19
         │
-        │ HTTPS / REST
         ▼
 FastAPI
-  ├── JWT auth / user preferences
+  ├── JWT auth / explicit preferences
   ├── GoEmotions transformer runtime
   ├── Mood transition service
   ├── Catalogue retrieval service
-  ├── Feedback taste-profile service
+  ├── Persistent taste-profile service
+  │     ├── recency-weighted feedback
+  │     ├── positive/negative centroids
+  │     ├── artist/genre/language affinity
+  │     └── context-specific centroids
+  ├── Recent-exposure / repeat suppression
   ├── Hybrid recommendation ranker
-  ├── Diversity reranker
+  ├── MMR diversity reranker
   └── Spotify OAuth / resolution / export
         │
         ▼
@@ -21,39 +25,29 @@ SQLAlchemy persistence
   ├── mood_sessions
   ├── recommendation_logs/items
   ├── feedback
+  ├── user_taste_profiles
   ├── spotify_connections/resolutions
   └── track_catalog
 ```
 
 ## Recommendation request path
 
-1. `MoodEngine` predicts a multi-label emotion vector and computes source valence/arousal.
-2. Transition intent + listening context produce the target mood point.
-3. Language intent is resolved with prompt > session > saved-preference priority.
-4. `CatalogService.retrieve` fetches a bounded candidate pool close to the target mood, enforcing strict language filters when required.
-5. `PreferenceProfileService` converts prior feedback into positive/negative audio-feature centroids plus genre/language affinities.
-6. `RecommendationEngine` computes hybrid relevance scores.
-7. An MMR-style selector balances relevance against artist/feature redundancy.
-8. Selected items are persisted and can then be resolved/exported through Spotify.
+1. Transformer predicts multi-label emotion probabilities and current valence/arousal.
+2. Transition intent + context produce the target mood.
+3. Language intent resolves prompt > session > saved preference.
+4. Catalogue retrieval returns a bounded candidate pool.
+5. Persistent taste profile provides global and context-specific preference signals.
+6. Recent recommendation exposure provides track/artist repeat pressure.
+7. v0.5 hybrid ranker scores mood, context, taste, language, discovery, freshness and quality.
+8. MMR selection balances relevance and diversity.
+9. Ranked items are persisted, explained and optionally resolved/exported through Spotify.
 
-## Catalogue modes
+## Personalization safeguards
 
-### Bundled seed
-Always available. 134 curated tracks across English/Tamil/Telugu/Hindi. Feature provenance is `curated_proxy`.
-
-### Full dataset
-Built with `scripts/setup-catalog.ps1`. The default source is a public multilingual Kaggle catalogue with explicit English/Tamil/Telugu/Hindi labels and audio features; the original notebook dataset is available as an alternate source. Valid dataset rows are marked `kaggle_audio_features`; unmatched overlay songs remain explicit proxy rows.
-
-## Scoring
-
-Base score weights:
-
-- target mood: 43%
-- source continuity: 8%
-- context: 15%
-- taste: 15%
-- language: 8%
-- discovery: 8%
-- popularity/quality: 3%
-
-Diversity is applied in the selection stage rather than hidden inside the base match percentage.
+- A single action cannot dominate ranking; profile strength rises gradually.
+- Repeated identical action clicks are deduplicated during profile construction.
+- Affinities are bounded with a saturating transform.
+- Recent interactions decay less than older interactions.
+- Context-specific learning only influences contexts where the user has relevant history.
+- Repeat suppression scales with the Familiar ↔ Discover control.
+- The product does not claim held-out ranking metrics until the logged data supports them.

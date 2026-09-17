@@ -12,7 +12,7 @@ from app.api.deps import get_current_user
 from app.core.config import settings
 from app.core.security import decode_spotify_oauth_state
 from app.db.session import get_db
-from app.models import MoodSession, RecommendationItem, RecommendationLog, User
+from app.models import Feedback, MoodSession, RecommendationItem, RecommendationLog, User
 from app.schemas.spotify import (
     SpotifyConnectResponse,
     SpotifyPlaylistExportRequest,
@@ -21,6 +21,7 @@ from app.schemas.spotify import (
     SpotifyResolvedTrack,
     SpotifyStatusResponse,
 )
+from app.services.preference_profile import preference_profile_service
 from app.services.spotify import spotify_service
 
 router = APIRouter(prefix="/spotify", tags=["spotify"])
@@ -166,6 +167,34 @@ def export_playlist(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Spotify did not return a playlist URL",
         )
+
+    # Saving the generated playlist is an explicit positive signal. Record one
+    # save event per exported recommendation item, but do not duplicate the same
+    # save if the user exports the playlist repeatedly.
+    added_save_signal = False
+    for mapping in resolved:
+        existing = db.scalar(
+            select(Feedback).where(
+                Feedback.user_id == user.id,
+                Feedback.recommendation_item_id == mapping.recommendation_item_id,
+                Feedback.action == "save",
+            )
+        )
+        if existing is None:
+            db.add(
+                Feedback(
+                    user_id=user.id,
+                    recommendation_item_id=mapping.recommendation_item_id,
+                    action="save",
+                )
+            )
+            added_save_signal = True
+
+    if added_save_signal:
+        db.flush()
+        preference_profile_service.rebuild_and_persist(db, user.id)
+        db.commit()
+
     return SpotifyPlaylistExportResponse(
         playlist_id=playlist["id"],
         playlist_name=playlist.get("name") or name,

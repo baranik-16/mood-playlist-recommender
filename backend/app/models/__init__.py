@@ -6,6 +6,7 @@ from app.models.entities import (
     SpotifyConnection,
     SpotifyTrackResolution,
     TrackCatalog,
+    UserTasteProfileState,
     User,
 )
 
@@ -18,4 +19,5 @@ __all__ = [
     "SpotifyConnection",
     "SpotifyTrackResolution",
     "TrackCatalog",
+    "UserTasteProfileState",
 ]

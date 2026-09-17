@@ -1,0 +1,16 @@
+Mood Playlist v0.5 personalization overlay
+
+Apply this ZIP over the verified v0.4 Git working tree AFTER creating the feature/personalized-ranking branch.
+
+Preserve local runtime files (not included in this overlay):
+- backend/.env
+- backend/mood_playlist.db
+- backend/data/catalog_full.csv
+- backend/venv
+- frontend/node_modules
+
+Then run from the repository root:
+  .\scripts\setup-backend.ps1
+  .\scripts\verify.ps1
+
+The database change is additive: user_taste_profiles is created by the existing metadata startup path.

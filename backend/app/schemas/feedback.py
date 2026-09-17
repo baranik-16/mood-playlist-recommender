@@ -21,3 +21,5 @@ class FeedbackRequest(BaseModel):
 class FeedbackResponse(BaseModel):
     id: str
     action: FeedbackAction
+    profile_event_count: int = 0
+    personalization_strength: float = 0.0

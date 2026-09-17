@@ -285,7 +285,7 @@ def import_database() -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build v0.4 multilingual track catalogue")
+    parser = argparse.ArgumentParser(description="Build multilingual track catalogue")
     parser.add_argument("--dataset", type=Path, help="Path to a compatible Spotify tracks CSV")
     parser.add_argument("--source", choices=["multilingual", "notebook"], default="multilingual", help="Kaggle source to download when --download is used")
     parser.add_argument("--download", action="store_true", help="Download public dataset with kagglehub")

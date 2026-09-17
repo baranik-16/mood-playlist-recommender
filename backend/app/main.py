@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth, catalog, feedback, health, history, journey, models, moods, recommendations, spotify, users
+from app.api.routes import auth, catalog, feedback, health, history, journey, models, moods, personalization, recommendations, spotify, users
 from app.core.config import settings
 from app.db.session import Base, SessionLocal, engine
 from app.services.catalog import catalog_service
@@ -20,7 +20,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.4.0",
+    version="0.5.0",
     lifespan=lifespan,
 )
 app.add_middleware(
@@ -38,6 +38,7 @@ app.include_router(moods.router, prefix=settings.api_v1_prefix)
 app.include_router(models.router, prefix=settings.api_v1_prefix)
 app.include_router(catalog.router, prefix=settings.api_v1_prefix)
 app.include_router(recommendations.router, prefix=settings.api_v1_prefix)
+app.include_router(personalization.router, prefix=settings.api_v1_prefix)
 app.include_router(journey.router, prefix=settings.api_v1_prefix)
 app.include_router(history.router, prefix=settings.api_v1_prefix)
 app.include_router(feedback.router, prefix=settings.api_v1_prefix)

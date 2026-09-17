@@ -356,7 +356,7 @@ export default function SettingsPage() {
             <div className="min-w-0">
               <h2 className="text-lg font-semibold">Emotion model</h2>
               <p className="mt-1 text-sm leading-6 text-[#6e6e67]">
-                v0.4 keeps the real GoEmotions transformer inference from v0.3.
+                The real GoEmotions transformer remains the active emotion inference layer in v0.5.
                 The deterministic rules engine is retained only as a transparent
                 development fallback.
               </p>
@@ -417,7 +417,7 @@ export default function SettingsPage() {
                 Recommendation catalogue
               </h2>
               <p className="mt-1 text-sm leading-6 text-[#6e6e67]">
-                v0.4 ranks songs from a database-backed catalogue instead of a
+                v0.5 ranks songs from a database-backed catalogue instead of a
                 hard-coded list. The bundled seed works immediately; the optional
                 catalogue setup imports the much larger public dataset used in the
                 original notebook.

@@ -6,11 +6,11 @@ from collections import Counter
 
 from app.models import TrackCatalog
 from app.schemas.mood import ListeningContext, MoodPoint
-from app.services.preference_profile import UserTasteProfile
+from app.services.preference_profile import ExposureProfile, UserTasteProfile
 
 
 class RecommendationEngine:
-    algorithm_version = "hybrid-mood-ranker-v5-diverse"
+    algorithm_version = "hybrid-mood-ranker-v6-personalized"
     max_artist_occurrences = 2
 
     def rank(
@@ -26,11 +26,13 @@ class RecommendationEngine:
         preferred_languages: list[str] | None = None,
         strict_languages: list[str] | None = None,
         taste_profile: UserTasteProfile | None = None,
+        exposure_profile: ExposureProfile | None = None,
     ) -> list[dict]:
         preferred_languages = [item.lower() for item in (preferred_languages or [])]
         strict_languages = [item.lower() for item in (strict_languages or [])]
         preferred_genres = [item.lower() for item in (preferred_genres or [])]
         taste_profile = taste_profile or UserTasteProfile()
+        exposure_profile = exposure_profile or ExposureProfile()
         source = source or target
 
         filtered = [
@@ -52,6 +54,7 @@ class RecommendationEngine:
                 preferred_languages=preferred_languages,
                 strict_languages=strict_languages,
                 taste_profile=taste_profile,
+                exposure_profile=exposure_profile,
             )
             for track in filtered
         ]
@@ -59,7 +62,7 @@ class RecommendationEngine:
 
         # Explicit language in the prompt/session is a hard filter. Saved
         # preferences are a softer quota: at least half of the list should come
-        # from selected languages when those candidates exist.
+        # from selected languages when matching candidates exist.
         if strict_languages:
             selected = self._diverse_select(scored, count, exploration)
         else:
@@ -91,10 +94,6 @@ class RecommendationEngine:
             else:
                 selected = self._diverse_select(scored, count, exploration)
 
-        # Preserve the MMR selection order because it intentionally balances
-        # relevance with artist/feature diversity. Strip internal helper fields
-        # only after the full selection is complete because later MMR iterations
-        # still need the underlying feature vectors.
         output: list[dict] = []
         for item in selected[:count]:
             public = dict(item)
@@ -104,6 +103,7 @@ class RecommendationEngine:
             profile_events = int(public.pop("_profile_events", 0))
             public["personalized"] = profile_events > 0
             public["feedback_events_used"] = profile_events
+            public["personalization_strength"] = round(taste_profile.strength, 3)
             output.append(public)
         return output
 
@@ -137,27 +137,45 @@ class RecommendationEngine:
         preferred_genres: list[str],
         preferred_languages: list[str],
         taste_profile: UserTasteProfile,
+        context: ListeningContext,
     ) -> float:
+        genre = track.genre.lower()
+        language = track.language.lower()
+        artist = track.artist_name.strip().lower()
+        context_key = context.value
+
         base = 0.50
-        if preferred_genres and track.genre.lower() in preferred_genres:
+        if preferred_genres and genre in preferred_genres:
             base += 0.16
-        if preferred_languages and track.language.lower() in preferred_languages:
+        if preferred_languages and language in preferred_languages:
             base += 0.12
 
         learned = 0.50
         if taste_profile.positive_centroid:
-            learned += 0.36 * (
+            learned += 0.30 * (
                 self._feature_similarity(track, taste_profile.positive_centroid) - 0.5
             )
         if taste_profile.negative_centroid:
-            learned -= 0.28 * (
+            learned -= 0.24 * (
                 self._feature_similarity(track, taste_profile.negative_centroid) - 0.5
             )
-        learned += 0.12 * taste_profile.genre_affinity.get(track.genre, 0.0)
-        learned += 0.08 * taste_profile.language_affinity.get(track.language, 0.0)
+
+        context_centroid = taste_profile.context_centroids.get(context_key)
+        context_events = taste_profile.context_event_counts.get(context_key, 0)
+        if context_centroid and context_events > 0:
+            context_confidence = min(1.0, context_events / 8.0)
+            learned += 0.22 * context_confidence * (
+                self._feature_similarity(track, context_centroid) - 0.5
+            )
+
+        learned += 0.10 * taste_profile.genre_affinity.get(genre, 0.0)
+        learned += 0.06 * taste_profile.language_affinity.get(language, 0.0)
+        learned += 0.13 * taste_profile.artist_affinity.get(artist, 0.0)
+        learned += 0.06 * taste_profile.context_affinity.get(context_key, 0.0)
         learned = min(1.0, max(0.0, learned))
 
-        # Gradually trust behavioral personalization as interactions accumulate.
+        # Gradually trust behavioral personalization as first-party feedback
+        # accumulates; cold-start users remain driven by mood/context/preferences.
         strength = taste_profile.strength
         return min(1.0, max(0.0, (1.0 - strength) * base + strength * learned))
 
@@ -169,8 +187,6 @@ class RecommendationEngine:
         if context == ListeningContext.general:
             return 0.74
 
-        # Feature-informed fallback for catalogue rows imported from datasets
-        # where context labels are derived rather than manually curated.
         if context in {ListeningContext.studying, ListeningContext.working}:
             return min(
                 0.88,
@@ -180,13 +196,23 @@ class RecommendationEngine:
                 + 0.12 * track.acousticness,
             )
         if context == ListeningContext.sleeping:
-            return min(0.88, 0.30 + 0.38 * (1.0 - track.energy) + 0.18 * track.acousticness)
+            return min(
+                0.88,
+                0.30 + 0.38 * (1.0 - track.energy) + 0.18 * track.acousticness,
+            )
         if context in {ListeningContext.gym, ListeningContext.party}:
             return min(0.92, 0.30 + 0.34 * track.energy + 0.24 * track.danceability)
-        if context in {ListeningContext.driving, ListeningContext.walking, ListeningContext.commute}:
+        if context in {
+            ListeningContext.driving,
+            ListeningContext.walking,
+            ListeningContext.commute,
+        }:
             return min(0.88, 0.38 + 0.25 * track.energy + 0.20 * track.danceability)
         if context == ListeningContext.relaxing:
-            return min(0.90, 0.38 + 0.30 * (1.0 - track.energy) + 0.18 * track.acousticness)
+            return min(
+                0.90,
+                0.38 + 0.30 * (1.0 - track.energy) + 0.18 * track.acousticness,
+            )
         return 0.40
 
     @staticmethod
@@ -209,8 +235,6 @@ class RecommendationEngine:
     def _discovery_score(track: TrackCatalog, exploration: float) -> float:
         familiarity = min(1.0, max(0.0, track.familiarity))
         novelty = 1.0 - familiarity
-        # At 0.5, both familiarity and novelty are neutral; extremes intentionally
-        # move toward mainstream comfort or less-familiar discovery.
         return (1.0 - exploration) * familiarity + exploration * novelty
 
     def _score_track(
@@ -225,6 +249,7 @@ class RecommendationEngine:
         preferred_languages: list[str],
         strict_languages: list[str],
         taste_profile: UserTasteProfile,
+        exposure_profile: ExposureProfile,
     ) -> dict:
         target_match = self._mood_similarity(target, track)
         source_match = self._mood_similarity(source, track)
@@ -234,20 +259,23 @@ class RecommendationEngine:
             preferred_genres,
             preferred_languages,
             taste_profile,
+            context,
         )
         language_match = self._language_match(
             track, preferred_languages, strict_languages
         )
         discovery = self._discovery_score(track, exploration)
+        repeat_freshness = exposure_profile.freshness(track, exploration)
         quality = min(1.0, max(0.0, track.popularity / 100.0))
 
         base_score = (
-            0.43 * target_match
-            + 0.08 * source_match
-            + 0.15 * context_match
-            + 0.15 * taste_match
+            0.38 * target_match
+            + 0.06 * source_match
+            + 0.14 * context_match
+            + 0.18 * taste_match
             + 0.08 * language_match
-            + 0.08 * discovery
+            + 0.07 * discovery
+            + 0.06 * repeat_freshness
             + 0.03 * quality
         )
         tie = int(hashlib.sha1(track.track_id.encode()).hexdigest()[:6], 16) / 0xFFFFFF
@@ -267,6 +295,7 @@ class RecommendationEngine:
                 "taste_match": round(taste_match, 3),
                 "language_match": round(language_match, 3),
                 "discovery": round(discovery, 3),
+                "repeat_freshness": round(repeat_freshness, 3),
                 "diversity": 1.0,
             },
             "explanation": "",
@@ -281,6 +310,8 @@ class RecommendationEngine:
             "contexts": list(track.contexts or []),
             "_track": track,
             "_profile_events": taste_profile.event_count,
+            "_profile_strength": taste_profile.strength,
+            "_context_events": taste_profile.context_event_counts.get(context.value, 0),
         }
 
     @staticmethod
@@ -325,7 +356,6 @@ class RecommendationEngine:
         remaining = [item for item in remaining if item["track_id"] not in selected_ids]
         artist_counts = Counter(item["artist_name"].lower() for item in selected)
 
-        # Higher discovery settings give diversity a little more authority.
         relevance_weight = 0.88 - 0.18 * exploration
 
         while remaining and len(output) < count:
@@ -335,8 +365,6 @@ class RecommendationEngine:
                 if artist_counts[item["artist_name"].lower()] < self.max_artist_occurrences
             ]
             if not eligible:
-                # If a very small language-specific catalogue cannot satisfy the
-                # artist cap, relax it rather than returning too few songs.
                 eligible = remaining
 
             best = None
@@ -344,7 +372,10 @@ class RecommendationEngine:
             best_diversity = 1.0
             for item in eligible:
                 diversity = self._pair_diversity(item, selected + output)
-                mmr = relevance_weight * item["base_score"] + (1.0 - relevance_weight) * diversity
+                mmr = (
+                    relevance_weight * item["base_score"]
+                    + (1.0 - relevance_weight) * diversity
+                )
                 if mmr > best_mmr:
                     best = item
                     best_mmr = mmr
@@ -373,8 +404,13 @@ class RecommendationEngine:
             parts.append("it strongly fits this listening context")
         if scores["language_match"] >= 0.95 and item["language"] != "unknown":
             parts.append(f"it satisfies your {item['language'].title()} music preference")
-        if scores["taste_match"] >= 0.68:
-            parts.append("it matches your saved or learned taste profile")
+        if scores["taste_match"] >= 0.68 and item.get("_profile_events", 0) > 0:
+            if item.get("_context_events", 0) >= 3:
+                parts.append("your feedback history in this context favors similar music")
+            else:
+                parts.append("it matches your learned taste profile")
+        if scores["repeat_freshness"] >= 0.88:
+            parts.append("it avoids tracks and artists you were shown very recently")
         if scores["discovery"] >= 0.70:
             parts.append("it fits your current familiarity/discovery setting")
         if scores["diversity"] >= 0.55:

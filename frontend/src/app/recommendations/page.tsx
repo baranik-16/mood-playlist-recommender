@@ -191,7 +191,7 @@ export default function RecommendationsPage() {
 
                   <span className="rounded-full bg-[#edf7ef] px-3 py-1.5 font-semibold text-[#3f714e]">
                     {(result.personalization_events ?? 0) > 0
-                      ? `${result.personalization_events} feedback signals used`
+                      ? `${result.personalization_events} feedback signals · ${Math.round((result.personalization_strength ?? 0) * 100)}% personalization strength`
                       : "Taste learning ready"}
                   </span>
                 </div>

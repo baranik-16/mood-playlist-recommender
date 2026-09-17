@@ -24,6 +24,7 @@ export type TrackRecommendation = {
     taste_match: number;
     language_match: number;
     discovery: number;
+    repeat_freshness: number;
     diversity: number;
   };
   explanation: string;
@@ -37,6 +38,7 @@ export type TrackRecommendation = {
   popularity: number;
   personalized: boolean;
   feedback_events_used: number;
+  personalization_strength: number;
 };
 
 export type RecommendationResponse = {
@@ -56,6 +58,8 @@ export type RecommendationResponse = {
   catalog_size: number;
   candidate_pool_size: number;
   personalization_events: number;
+  personalization_strength: number;
+  recent_exposure_items: number;
   tracks: TrackRecommendation[];
 };
 
@@ -146,4 +150,45 @@ export type CatalogStatus = {
   languages: Record<string, number>;
   feature_sources: Record<string, number>;
   using_full_catalog: boolean;
+};
+
+
+export type AffinityItem = {
+  name: string;
+  score: number;
+};
+
+export type TasteProfile = {
+  profile_version: string;
+  event_count: number;
+  positive_count: number;
+  negative_count: number;
+  weighted_event_mass: number;
+  strength: number;
+  positive_centroid: Record<string, number> | null;
+  negative_centroid: Record<string, number> | null;
+  top_genres: AffinityItem[];
+  top_languages: AffinityItem[];
+  top_artists: AffinityItem[];
+  top_contexts: AffinityItem[];
+  context_event_counts: Record<string, number>;
+  context_centroids: Record<string, Record<string, number>>;
+  last_feedback_at?: string | null;
+  updated_at?: string | null;
+};
+
+export type PersonalizationEvaluation = {
+  feedback_events: number;
+  unique_feedback_tracks: number;
+  positive_events: number;
+  negative_events: number;
+  observed_positive_rate: number | null;
+  save_rate: number | null;
+  skip_dislike_rate: number | null;
+  actions: Record<string, number>;
+  contexts_observed: string[];
+  minimum_feedback_events: number;
+  sufficient_for_behavioral_evaluation: boolean;
+  heldout_ranking_metrics_available: boolean;
+  note: string;
 };

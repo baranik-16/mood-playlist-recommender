@@ -1,39 +1,44 @@
-# API additions — v0.4
+# API additions — v0.5
 
-Existing v0.3 auth, mood, history, feedback, model and Spotify routes are preserved.
+All v0.4 routes remain available.
 
-## GET `/api/v1/catalog/status`
+## GET `/api/v1/personalization/profile`
 
-Returns catalogue diagnostics:
+Returns the persisted first-party taste model, including:
 
-```json
-{
-  "total_tracks": 134,
-  "languages": {"english": 32, "tamil": 34, "telugu": 34, "hindi": 34},
-  "feature_sources": {"curated_proxy": 134},
-  "using_full_catalog": false
-}
-```
+- feedback event counts and personalization strength
+- positive/negative audio-feature centroids
+- top genre/language/artist/context affinities
+- context-specific feature centroids and event counts
+- last feedback/update timestamps
 
-After `setup-catalog.ps1`, `using_full_catalog` becomes true when imported dataset rows are present.
+## POST `/api/v1/personalization/profile/rebuild`
+
+Rebuilds the user's profile from existing feedback and persists it. Useful after upgrading from v0.4 because historical feedback can be incorporated immediately.
+
+## GET `/api/v1/personalization/evaluation`
+
+Returns observed first-party feedback diagnostics such as positive/save/skip-dislike rates and sample-size readiness. These values are explicitly not labelled Precision@K, Recall@K or NDCG.
+
+## POST `/api/v1/feedback`
+
+The response now also returns:
+
+- `profile_event_count`
+- `personalization_strength`
+
+The taste profile is refreshed in the same transaction after valid feedback.
 
 ## POST `/api/v1/recommendations/generate`
 
-Response now also includes:
+Response additions:
 
-- `algorithm_version`
-- `catalog_size`
-- `candidate_pool_size`
-- `personalization_events`
+- `personalization_strength`
+- `recent_exposure_items`
 
-Each track score breakdown contains:
+Each track adds:
 
-- `target_mood`
-- `source_continuity`
-- `context_match`
-- `taste_match`
-- `language_match`
-- `discovery`
-- `diversity`
+- `personalization_strength`
+- score component `repeat_freshness`
 
-Track metadata also exposes `feature_source`, `popularity`, `personalized` and `feedback_events_used`.
+The algorithm version is `hybrid-mood-ranker-v6-personalized`.

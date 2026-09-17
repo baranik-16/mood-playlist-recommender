@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Headphones, Home, LogOut, Settings, Sparkles } from "lucide-react";
+import { BarChart3, Fingerprint, Headphones, Home, LogOut, Settings, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -13,6 +13,7 @@ const nav = [
   ["/mood", "Create playlist", Sparkles],
   ["/recommendations", "Recommendations", Headphones],
   ["/history", "Mood journey", BarChart3],
+  ["/taste", "Taste profile", Fingerprint],
   ["/settings", "Settings", Settings],
 ] as const;
 

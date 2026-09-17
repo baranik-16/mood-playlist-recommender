@@ -20,6 +20,7 @@ class ScoreBreakdown(BaseModel):
     taste_match: float
     language_match: float
     discovery: float
+    repeat_freshness: float
     diversity: float
 
 
@@ -42,6 +43,7 @@ class TrackRecommendation(BaseModel):
     popularity: float
     personalized: bool = False
     feedback_events_used: int = 0
+    personalization_strength: float = 0.0
 
 
 class RecommendationResponse(BaseModel):
@@ -61,4 +63,6 @@ class RecommendationResponse(BaseModel):
     catalog_size: int = 0
     candidate_pool_size: int = 0
     personalization_events: int = 0
+    personalization_strength: float = 0.0
+    recent_exposure_items: int = 0
     tracks: list[TrackRecommendation]

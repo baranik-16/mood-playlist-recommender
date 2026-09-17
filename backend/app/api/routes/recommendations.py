@@ -67,7 +67,8 @@ def generate(
         preferred_languages=user.preferred_languages,
         count_hint=payload.count,
     )
-    taste_profile = preference_profile_service.build(db, user.id)
+    taste_profile = preference_profile_service.get_or_build(db, user.id)
+    exposure_profile = preference_profile_service.recent_exposure(db, user.id)
     tracks = recommendation_engine.rank(
         candidates=candidates,
         source=source,
@@ -79,6 +80,7 @@ def generate(
         preferred_languages=user.preferred_languages,
         strict_languages=strict_languages,
         taste_profile=taste_profile,
+        exposure_profile=exposure_profile,
     )
 
     for rank, track in enumerate(tracks, start=1):
@@ -115,5 +117,7 @@ def generate(
         catalog_size=catalog_status.total_tracks,
         candidate_pool_size=len(candidates),
         personalization_events=taste_profile.event_count,
+        personalization_strength=round(taste_profile.strength, 3),
+        recent_exposure_items=exposure_profile.recent_items,
         tracks=tracks,
     )

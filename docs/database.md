@@ -1,31 +1,44 @@
-# Database — v0.4
+# Database — v0.5
 
-SQLite remains the local default; PostgreSQL is supported by the SQLAlchemy configuration and is the target for deployment.
+SQLite remains the local default; PostgreSQL is supported by SQLAlchemy and remains the deployment target.
 
 ## Main tables
 
-- `users` — identity and recommendation preferences.
-- `mood_sessions` — raw mood request plus source/target mood coordinates and model metadata.
-- `recommendation_logs` — one generated recommendation event and algorithm version.
+- `users` — identity and explicit recommendation preferences.
+- `mood_sessions` — mood request, source/target mood coordinates and model metadata.
+- `recommendation_logs` — generated recommendation event and algorithm version.
 - `recommendation_items` — ranked tracks, score breakdown and explanation.
 - `feedback` — like/dislike/skip/save/open/replace events.
+- `user_taste_profiles` — persisted v0.5 behavioral preference summary.
 - `spotify_connections` — encrypted OAuth tokens per user.
-- `spotify_track_resolutions` — cached mapping from recommendation item to Spotify identity.
-- `track_catalog` — v0.4 music retrieval catalogue.
+- `spotify_track_resolutions` — cached recommendation-item → Spotify identity mapping.
+- `track_catalog` — multilingual music retrieval catalogue.
+
+## user_taste_profiles
+
+One row per user. It stores derived aggregates only; raw feedback remains in `feedback`.
+
+Important fields:
+
+- `profile_version`, `event_count`, `positive_count`, `negative_count`
+- `weighted_event_mass`, `strength`
+- `positive_centroid`, `negative_centroid`
+- `genre_affinity`, `language_affinity`, `artist_affinity`, `context_affinity`
+- `context_centroids`, `context_event_counts`
+- `last_feedback_at`, `updated_at`
+
+The profile is rebuilt from first-party interactions with recency weighting and persisted after feedback. This avoids rescanning the complete interaction history during every recommendation request.
 
 ## track_catalog
 
 Important columns:
 
-- `track_id` (stable internal identity), `spotify_track_id` (canonical Spotify identity when known), `track_name`, `artist_name`
+- stable `track_id`, optional canonical `spotify_track_id`, `track_name`, `artist_name`
 - `language`, `genre`, `contexts`
-- `valence`, `energy`, `danceability`
-- `acousticness`, `instrumentalness`, `liveness`, `speechiness`
+- `valence`, `energy`, `danceability`, `acousticness`, `instrumentalness`, `liveness`, `speechiness`
 - `tempo`, `loudness`, `popularity`, `familiarity`
 - `feature_source`, `source_name`
 
-`track_id` is deliberately stable across catalogue upgrades so older feedback remains joinable. `spotify_track_id` is stored separately when a dataset row can be mapped to Spotify directly.
+`feature_source` keeps dataset-derived audio features separate from curated development proxy values.
 
-`feature_source` is critical for provenance. `kaggle_audio_features` rows contain imported dataset attributes; `curated_proxy` rows are fallback development metadata and are never described as measured Spotify features.
-
-For local upgrades, `Base.metadata.create_all()` creates the new table automatically. Production migration work remains scheduled for Alembic.
+For local upgrades, `Base.metadata.create_all()` creates additive tables automatically. Production migration work remains scheduled for Alembic.

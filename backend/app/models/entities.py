@@ -116,6 +116,42 @@ class Feedback(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class UserTasteProfileState(Base):
+    """Persisted behavioral preference summary for one user.
+
+    The profile is rebuilt from first-party recommendation feedback. Raw Spotify
+    credentials/listening data are never used for this model. Aggregates are
+    stored so ranking does not need to rescan the entire feedback history on
+    every request.
+    """
+
+    __tablename__ = "user_taste_profiles"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), unique=True, index=True)
+    profile_version: Mapped[str] = mapped_column(String(80), default="taste-profile-v2")
+    event_count: Mapped[int] = mapped_column(Integer, default=0)
+    positive_count: Mapped[int] = mapped_column(Integer, default=0)
+    negative_count: Mapped[int] = mapped_column(Integer, default=0)
+    weighted_event_mass: Mapped[float] = mapped_column(Float, default=0.0)
+    strength: Mapped[float] = mapped_column(Float, default=0.0)
+
+    positive_centroid: Mapped[dict] = mapped_column(JSON, default=dict)
+    negative_centroid: Mapped[dict] = mapped_column(JSON, default=dict)
+    genre_affinity: Mapped[dict] = mapped_column(JSON, default=dict)
+    language_affinity: Mapped[dict] = mapped_column(JSON, default=dict)
+    artist_affinity: Mapped[dict] = mapped_column(JSON, default=dict)
+    context_affinity: Mapped[dict] = mapped_column(JSON, default=dict)
+    context_centroids: Mapped[dict] = mapped_column(JSON, default=dict)
+    context_event_counts: Mapped[dict] = mapped_column(JSON, default=dict)
+
+    last_feedback_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, index=True
+    )
+
+
 class SpotifyConnection(Base):
     """Per-user Spotify OAuth credentials.
 

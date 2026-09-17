@@ -7,6 +7,8 @@ import type {
   User,
   EmotionModelStatus,
   CatalogStatus,
+  TasteProfile,
+  PersonalizationEvaluation,
 } from "@/lib/types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000/api/v1";
@@ -103,6 +105,11 @@ export const api = {
     }),
   emotionModelStatus: () => request<EmotionModelStatus>("/models/emotion/status"),
   catalogStatus: () => request<CatalogStatus>("/catalog/status"),
+  tasteProfile: () => request<TasteProfile>("/personalization/profile"),
+  rebuildTasteProfile: () =>
+    request<TasteProfile>("/personalization/profile/rebuild", { method: "POST" }),
+  personalizationEvaluation: () =>
+    request<PersonalizationEvaluation>("/personalization/evaluation"),
   spotifyStatus: () => request<SpotifyStatus>("/spotify/status"),
   spotifyConnect: () => request<{ authorize_url: string }>("/spotify/connect"),
   spotifyDisconnect: () => request<void>("/spotify/connection", { method: "DELETE" }),
