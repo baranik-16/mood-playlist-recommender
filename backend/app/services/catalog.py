@@ -38,6 +38,19 @@ class CatalogService:
     candidate_pool_size = 900
     preferred_language_pool_per_language = 180
 
+    def __init__(self) -> None:
+        self._cached_status: CatalogStatus | None = None
+        self._cached_bind_url: str | None = None
+
+    def invalidate_cache(self) -> None:
+        self._cached_status = None
+        self._cached_bind_url = None
+
+    @staticmethod
+    def _bind_url(db: Session) -> str:
+        bind = db.get_bind()
+        return str(getattr(bind, "url", "")) if bind is not None else ""
+
     @staticmethod
     def _float(value: str | float | int | None, default: float = 0.0) -> float:
         try:
@@ -105,9 +118,13 @@ class CatalogService:
             if created % 2000 == 0:
                 db.flush()
         db.commit()
+        self.invalidate_cache()
         return created
 
     def ensure_seeded(self, db: Session) -> int:
+        bind_url = self._bind_url(db)
+        if self._cached_status is not None and self._cached_bind_url == bind_url and self._cached_status.total_tracks > 0:
+            return self._cached_status.total_tracks
         count = db.scalar(select(func.count()).select_from(TrackCatalog)) or 0
         if count:
             return int(count)
@@ -116,7 +133,10 @@ class CatalogService:
         self.import_csv(db, source, replace=True)
         return int(db.scalar(select(func.count()).select_from(TrackCatalog)) or 0)
 
-    def status(self, db: Session) -> CatalogStatus:
+    def status(self, db: Session, *, refresh: bool = False) -> CatalogStatus:
+        bind_url = self._bind_url(db)
+        if not refresh and self._cached_status is not None and self._cached_bind_url == bind_url:
+            return self._cached_status
         self.ensure_seeded(db)
         total = int(db.scalar(select(func.count()).select_from(TrackCatalog)) or 0)
         languages = {
@@ -131,12 +151,16 @@ class CatalogService:
                 select(TrackCatalog.feature_source, func.count()).group_by(TrackCatalog.feature_source)
             ).all()
         }
-        return CatalogStatus(
+        result = CatalogStatus(
             total_tracks=total,
             languages=languages,
             feature_sources=sources,
             using_full_catalog=bool(sources.get("kaggle_audio_features")),
         )
+        if total > 0 and ":memory:" not in bind_url:
+            self._cached_status = result
+            self._cached_bind_url = bind_url
+        return result
 
     def _nearest_query(
         self,
@@ -174,12 +198,16 @@ class CatalogService:
         preferred = [item.lower() for item in (preferred_languages or [])]
         pool_limit = max(self.candidate_pool_size, count_hint * 35)
 
-        # Start with a fairly tight mood-space bounding box. If the regional
-        # catalogue is sparse, widen once so explicit language requests still
-        # produce a complete list without leaking into a different language.
-        rows = list(db.scalars(self._nearest_query(target, strict or None, pool_limit, 0.38)).all())
-        if len(rows) < min(count_hint * 3, 40):
-            rows = list(db.scalars(self._nearest_query(target, strict or None, pool_limit, 0.70)).all())
+        # Start with a tight mood-space bounding box when querying the full
+        # catalogue so SQLite/PostgreSQL avoids sorting tens of thousands of
+        # distant tracks, widening gracefully when a regional subset is sparse.
+        radii = (0.20, 0.38, 0.70) if not strict else (0.38, 0.70)
+        min_needed = min(pool_limit, max(count_hint * 8, 96)) if not strict else min(count_hint * 3, 40)
+        rows: list[TrackCatalog] = []
+        for radius in radii:
+            rows = list(db.scalars(self._nearest_query(target, strict or None, pool_limit, radius)).all())
+            if len(rows) >= min_needed:
+                break
 
         # Soft language preferences need guaranteed representation in the
         # candidate pool even when those tracks are slightly farther away.
@@ -191,9 +219,18 @@ class CatalogService:
                         target,
                         [language],
                         self.preferred_language_pool_per_language,
-                        0.85,
+                        0.45,
                     )
                 ).all()
+                if len(extra) < min(count_hint * 2, 24):
+                    extra = db.scalars(
+                        self._nearest_query(
+                            target,
+                            [language],
+                            self.preferred_language_pool_per_language,
+                            0.85,
+                        )
+                    ).all()
                 for track in extra:
                     by_id.setdefault(track.track_id, track)
             rows = list(by_id.values())

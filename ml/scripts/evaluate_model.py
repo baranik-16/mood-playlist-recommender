@@ -14,15 +14,27 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from mood_ml.constants import GO_EMOTIONS_LABELS  # noqa: E402
-from mood_ml.data import load_goemotions_parquet, split_goemotions  # noqa: E402
+from mood_ml.data import (  # noqa: E402
+    load_goemotions_hf_split,
+    load_goemotions_parquet,
+    split_goemotions_train_val_test,
+)
 from mood_ml.metrics import multilabel_metrics  # noqa: E402
 from mood_ml.modeling import reorder_logits_to_canonical  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Evaluate a local or Hugging Face GoEmotions model.")
+    parser = argparse.ArgumentParser(
+        description="Evaluate a local or Hugging Face GoEmotions model on a held-out test split."
+    )
     parser.add_argument("--model", required=True)
-    parser.add_argument("--input-parquet", required=True)
+    parser.add_argument("--input-parquet", default=None)
+    parser.add_argument(
+        "--hf-dataset",
+        action="store_true",
+        help="Evaluate on official Hugging Face google-research-datasets/go_emotions test split",
+    )
+    parser.add_argument("--thresholds-file", default=None, help="Optional JSON file with per-label thresholds")
     parser.add_argument("--output", default=str(ROOT / "artifacts" / "evaluation.json"))
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--max-length", type=int, default=128)
@@ -32,15 +44,38 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def _load_threshold_vector(path: str | None, default_threshold: float) -> tuple[np.ndarray | float, str]:
+    if not path:
+        return default_threshold, f"uniform:{default_threshold}"
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    mapping = data.get("thresholds", data) if isinstance(data, dict) else {}
+    vec = np.array(
+        [float(mapping.get(label, default_threshold)) for label in GO_EMOTIONS_LABELS],
+        dtype=float,
+    )
+    return vec, f"file:{Path(path).name}"
+
+
 def main() -> None:
     args = parse_args()
-    frame = load_goemotions_parquet(args.input_parquet)
-    _, test_frame = split_goemotions(frame, seed=args.seed)
+    if args.hf_dataset:
+        test_frame = load_goemotions_hf_split("test")
+        split_description = "hf:google-research-datasets/go_emotions:simplified:test"
+    elif args.input_parquet:
+        frame = load_goemotions_parquet(args.input_parquet)
+        _, _, test_frame = split_goemotions_train_val_test(frame, seed=args.seed)
+        split_description = f"parquet_3way_test(val=10%,test=20%,seed={args.seed})"
+    else:
+        raise SystemExit("Supply either --input-parquet PATH or --hf-dataset")
 
     tokenizer = AutoTokenizer.from_pretrained(args.model)
     model = AutoModelForSequenceClassification.from_pretrained(args.model)
     requested = args.device
-    device = "cuda" if requested == "auto" and torch.cuda.is_available() else ("cpu" if requested == "auto" else requested)
+    device = (
+        "cuda"
+        if requested == "auto" and torch.cuda.is_available()
+        else ("cpu" if requested == "auto" else requested)
+    )
     if device == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA requested but not available")
     model.to(device)
@@ -66,12 +101,22 @@ def main() -> None:
 
     logits = np.concatenate(all_logits, axis=0)
     logits = reorder_logits_to_canonical(logits, model.config)
-    metrics = multilabel_metrics(logits, truth, thresholds=args.threshold)
+
+    uniform_metrics = multilabel_metrics(logits, truth, thresholds=args.threshold, include_per_label=True)
+    threshold_vec, threshold_source = _load_threshold_vector(args.thresholds_file, args.threshold)
+    configured_metrics = (
+        multilabel_metrics(logits, truth, thresholds=threshold_vec, include_per_label=True)
+        if args.thresholds_file
+        else uniform_metrics
+    )
+
     payload = {
         "model": args.model,
+        "dataset_split": split_description,
         "rows": len(test_frame),
-        "threshold": args.threshold,
-        "metrics": metrics,
+        "threshold_strategy": threshold_source,
+        "metrics_uniform_0_5": uniform_metrics,
+        "metrics": configured_metrics,
     }
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)

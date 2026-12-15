@@ -13,7 +13,7 @@ function Assert-Success {
 }
 
 try {
-    Write-Host "`n[1/7] Backend + ML syntax check" -ForegroundColor Cyan
+    Write-Host "`n[1/9] Backend + ML syntax check" -ForegroundColor Cyan
     Set-Location "$Root\backend"
 
     if (-not (Test-Path ".\venv\Scripts\python.exe")) {
@@ -23,23 +23,27 @@ try {
     & .\venv\Scripts\python.exe -m compileall -q app scripts tests "$Root\ml\scripts" "$Root\ml\src"
     Assert-Success "Backend + ML syntax check"
 
-    Write-Host "`n[2/7] Backend tests" -ForegroundColor Cyan
+    Write-Host "`n[2/9] Database migration check" -ForegroundColor Cyan
+    & .\venv\Scripts\python.exe scripts\migrate.py
+    Assert-Success "Database migration check"
+
+    Write-Host "`n[3/9] Backend tests" -ForegroundColor Cyan
     & .\venv\Scripts\python.exe -m pytest -q
     Assert-Success "Backend tests"
 
-    Write-Host "`n[3/7] Recommendation catalogue sanity evaluation" -ForegroundColor Cyan
-    & .\venv\Scripts\python.exe scripts\evaluate_recommender.py
-    Assert-Success "Recommendation catalogue sanity evaluation"
+    Write-Host "`n[4/9] Recommender offline constraint, diversity & latency evaluation" -ForegroundColor Cyan
+    & .\venv\Scripts\python.exe scripts\evaluate_offline_recommender.py
+    Assert-Success "Recommender offline evaluation"
 
-    Write-Host "`n[4/7] Personalization sanity evaluation" -ForegroundColor Cyan
+    Write-Host "`n[5/9] Personalization sanity evaluation" -ForegroundColor Cyan
     & .\venv\Scripts\python.exe scripts\evaluate_personalization.py
     Assert-Success "Personalization sanity evaluation"
 
-    Write-Host "`n[5/7] ML dependency status" -ForegroundColor Cyan
+    Write-Host "`n[6/9] ML dependency status" -ForegroundColor Cyan
     & .\venv\Scripts\python.exe -c "import torch, transformers; print('Transformer runtime installed:', torch.__version__, transformers.__version__)"
     Assert-Success "Transformer dependency check"
 
-    Write-Host "`n[6/7] Frontend lint" -ForegroundColor Cyan
+    Write-Host "`n[7/9] Frontend lint" -ForegroundColor Cyan
     Set-Location "$Root\frontend"
 
     if (-not (Test-Path ".\node_modules")) {
@@ -49,7 +53,11 @@ try {
     npm run lint
     Assert-Success "Frontend lint"
 
-    Write-Host "`n[7/7] Frontend production build" -ForegroundColor Cyan
+    Write-Host "`n[8/9] Frontend TypeScript typecheck" -ForegroundColor Cyan
+    npx tsc --noEmit
+    Assert-Success "Frontend TypeScript typecheck"
+
+    Write-Host "`n[9/9] Frontend production build" -ForegroundColor Cyan
     npm run build
     Assert-Success "Frontend production build"
 

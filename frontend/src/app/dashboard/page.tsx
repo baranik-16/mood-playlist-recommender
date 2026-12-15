@@ -13,9 +13,25 @@ export default function DashboardPage() {
   const [user, setUser] = useState<User | null>(null);
   const [points, setPoints] = useState<JourneyPoint[]>([]);
   const [averages, setAverages] = useState<{v:number|null;a:number|null}>({v:null,a:null});
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([api.me(), api.journey()]).then(([u,j]) => { setUser(u); setPoints(j.points); setAverages({v:j.average_valence,a:j.average_arousal}); }).catch(() => {});
+    let active = true;
+    Promise.all([api.me(), api.journey()])
+      .then(([u, j]) => {
+        if (!active) return;
+        setUser(u);
+        setPoints(j.points);
+        setAverages({ v: j.average_valence, a: j.average_arousal });
+        setError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : "Could not load dashboard data");
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -25,6 +41,8 @@ export default function DashboardPage() {
           <div><p className="kicker">Your listening space</p><h1 className="mt-2 text-4xl font-semibold tracking-[-.05em]">Hi {user?.display_name?.split(" ")[0] ?? "there"}.</h1><p className="mt-2 text-[#6c6c64]">How you feel is one signal. What you want next matters too.</p></div>
           <Link href="/mood" className="primary flex w-fit items-center gap-2">Create playlist <ArrowRight size={17}/></Link>
         </div>
+
+        {error && <p className="mt-5 rounded-xl bg-[#fff0ec] p-3 text-sm text-[#9f402c]">{error}</p>}
 
         <section className="mt-8 grid gap-4 md:grid-cols-3">
           <div className="card p-5"><span className="grid h-10 w-10 place-items-center rounded-2xl bg-[#eeebff]"><Sparkles size={18}/></span><p className="mt-5 text-sm text-[#77776f]">Mood sessions</p><p className="mt-1 text-3xl font-semibold">{points.length}</p></div>

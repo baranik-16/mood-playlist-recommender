@@ -1,54 +1,53 @@
-# Git workflow
+# Git Workflow & Release Process
 
-The repository uses phase checkpoints rather than academic phase names in code/UI. Each completed, verified engineering release is committed with a feature-oriented message and optionally tagged with a semantic version.
+Major engineering work is developed on descriptive feature branches off `main`, verified locally and via GitHub Actions CI, merged cleanly into `main`, and tagged at stable release checkpoints.
 
-## First repository push
-
-From the project root:
+## Standard Feature Workflow
 
 ```powershell
-git init
-git branch -M main
-git status
-git add .
-git status
-git commit -m "feat: establish multilingual mood recommendation platform"
-git remote add origin https://github.com/<YOUR_USERNAME>/mood-playlist-app.git
-git push -u origin main
-git tag -a v0.4.0 -m "Verified multilingual catalogue and hybrid recommender"
-git push origin v0.4.0
-```
+# 1. Sync main
+git checkout main
+git pull origin main
 
-Before `git add`, confirm that `.env`, `*.db`, `venv/`, `node_modules/`, `.next/`, model weights and generated `catalog_full.csv` are ignored.
+# 2. Create a descriptive branch
+git checkout -b feat/postgresql-alembic-migrations
 
-## Every subsequent release
-
-Run verification first:
-
-```powershell
+# 3. Implement changes and run full local verification
 .\scripts\verify.ps1
-```
 
-Then:
-
-```powershell
+# 4. Inspect tracked files and confirm no secrets/binaries are staged
 git status
+git ls-files | Select-String -Pattern '\.env$|\.db$|\.sqlite|\.safetensors|\.pt$'
+
+# 5. Commit using Conventional Commits
 git add .
-git status
-git commit -m "feat: <engineering change>"
-git push origin main
+git commit -m "feat: migrate persistence layer to PostgreSQL and Alembic"
+
+# 6. Push branch and open a Pull Request (CI runs automatically)
+git push -u origin feat/postgresql-alembic-migrations
 ```
 
-For stable checkpoints, tag them:
+## Conventional Commit Style
+
+- `feat:` new feature or subsystem capability
+- `fix:` bug fix or regression repair
+- `perf:` measurable latency/throughput optimization
+- `test:` unit, integration, evaluation, or migration tests
+- `ci:` GitHub Actions or verification script changes
+- `docs:` architecture, ML, evaluation, security, or deployment docs
+- `chore:` containerization, tooling, or release maintenance
+
+## Release Tagging
+
+After merging to `main` and verifying CI passes:
 
 ```powershell
-git tag -a v0.5.0 -m "Persistent feedback-driven personalization"
-git push origin v0.5.0
+git checkout main
+git pull origin main
+git tag -a v1.0.0 -m "v1.0.0: Production-ready multilingual mood recommender platform"
+git push origin v1.0.0
 ```
 
-Recommended commit messages describe the actual change, for example:
+## Security Exclusions
 
-- `feat: add persistent feedback-driven personalization`
-- `feat: add PostgreSQL migrations and production persistence`
-- `test: expand recommendation and security coverage`
-- `deploy: add production CI and cloud configuration`
+`.gitignore` excludes `.env`, `*.db`, `*.sqlite*`, `venv/`, `node_modules/`, `.next/`, large generated `backend/data/catalog_full.csv`, Hugging Face caches, and downloaded model weights (`*.safetensors`, `*.pt`, `*.pth`, `*.bin`). Always preserve `.env.example`, seed datasets, configuration manifests, migrations, and reproducible scripts in Git.
