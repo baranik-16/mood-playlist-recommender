@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, ExternalLink, Music2, RefreshCw, Save, Unplug } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, Music2, RefreshCw, Save, Unplug } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
@@ -277,6 +277,17 @@ export default function RecommendationsPage() {
               </div>
             )}
 
+            {result.model_backend === "rules" && (
+              <div className="mt-4 flex items-start gap-2 rounded-xl bg-[#fff3df] p-3 text-xs leading-5 text-[#79592a]">
+                <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+                <span>
+                  Deterministic rules fallback was used for this session because the GoEmotions
+                  transformer was unavailable. Check Settings → Emotion model to verify transformer
+                  runtime status.
+                </span>
+              </div>
+            )}
+
             {spotifyStatus && !spotifyStatus.configured && (
               <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#fff3df] p-3 text-xs text-[#79592a]">
                 <Unplug size={14} /> Spotify app credentials have not been configured in the backend yet.
@@ -335,14 +346,23 @@ export default function RecommendationsPage() {
               </div>
 
               <div className="space-y-3">
-                {result.tracks.map((track, index) => (
-                  <TrackCard
-                    key={`${track.track_id}-${index}`}
-                    track={track}
-                    index={index}
-                    spotifyUrl={track.item_id ? spotifyLinks[track.item_id] : null}
-                  />
-                ))}
+                {result.tracks.length === 0 ? (
+                  <div className="card p-8 text-center">
+                    <p className="font-semibold">No matching tracks found for this filter.</p>
+                    <p className="mt-2 text-sm text-[#6d6d65]">
+                      Try broadening your language filter or adjusting your mood transition in a new session.
+                    </p>
+                  </div>
+                ) : (
+                  result.tracks.map((track, index) => (
+                    <TrackCard
+                      key={`${track.track_id}-${index}`}
+                      track={track}
+                      index={index}
+                      spotifyUrl={track.item_id ? spotifyLinks[track.item_id] : null}
+                    />
+                  ))
+                )}
               </div>
             </section>
           </>

@@ -5,14 +5,17 @@ import {
   BrainCircuit,
   Check,
   Database,
+  Download,
   ExternalLink,
   Link2Off,
   ShieldCheck,
+  Trash2,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { AppShell } from "@/components/AppShell";
-import { api } from "@/lib/api";
+import { api, logout } from "@/lib/api";
 import type {
   CatalogStatus,
   EmotionModelStatus,
@@ -41,6 +44,7 @@ function getServerLocationSearch() {
 }
 
 export default function SettingsPage() {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [exploration, setExploration] = useState(35);
   const [languages, setLanguages] = useState<string[]>([]);
@@ -50,6 +54,9 @@ export default function SettingsPage() {
   const [saved, setSaved] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [spotifyBusy, setSpotifyBusy] = useState(false);
+  const [privacyBusy, setPrivacyBusy] = useState(false);
+  const [privacyMessage, setPrivacyMessage] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const locationSearch = useSyncExternalStore(
     subscribeToLocation,
@@ -172,6 +179,58 @@ export default function SettingsPage() {
       );
     } finally {
       setSpotifyBusy(false);
+    }
+  }
+
+  async function downloadData() {
+    setPrivacyBusy(true);
+    setPrivacyMessage(null);
+    try {
+      const payload = await api.exportMyData();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "mood-playlist-personal-data.json";
+      link.click();
+      URL.revokeObjectURL(url);
+      setPrivacyMessage("Personal data export downloaded (excludes passwords and Spotify OAuth tokens).");
+    } catch (error) {
+      setPrivacyMessage(error instanceof Error ? error.message : "Could not export data");
+    } finally {
+      setPrivacyBusy(false);
+    }
+  }
+
+  async function clearHistory() {
+    setPrivacyBusy(true);
+    setPrivacyMessage(null);
+    try {
+      const result = await api.clearMyHistory();
+      window.sessionStorage.removeItem("last_recommendation");
+      setPrivacyMessage(
+        `Deleted ${result.deleted_sessions} mood sessions and ${result.deleted_feedback} feedback events. Your taste profile has been reset.`,
+      );
+    } catch (error) {
+      setPrivacyMessage(error instanceof Error ? error.message : "Could not clear history");
+    } finally {
+      setPrivacyBusy(false);
+    }
+  }
+
+  async function deleteAccount() {
+    setPrivacyBusy(true);
+    setPrivacyMessage(null);
+    try {
+      await api.deleteMyAccount();
+      window.sessionStorage.removeItem("last_recommendation");
+      logout();
+      router.replace("/signup");
+    } catch (error) {
+      setPrivacyMessage(error instanceof Error ? error.message : "Could not delete account");
+      setPrivacyBusy(false);
     }
   }
 
@@ -482,12 +541,68 @@ export default function SettingsPage() {
         </section>
 
         <section className="card mt-5 p-6">
-          <h2 className="text-lg font-semibold">Privacy</h2>
+          <h2 className="text-lg font-semibold">Privacy &amp; your data</h2>
           <p className="mt-2 text-sm leading-6 text-[#6e6e67]">
-            Mood text can be personal. Production logging should exclude raw mood
-            text by default, and account deletion/export controls remain part of
-            the next privacy pass.
+            Mood descriptions can be personal. Application logs never record raw mood text,
+            passwords, or Spotify OAuth tokens. You can export your data, clear your listening
+            history and learned taste profile, or permanently delete your account below.
           </p>
+
+          <div className="mt-5 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={downloadData}
+              disabled={privacyBusy}
+              className="secondary flex items-center gap-2 text-sm"
+            >
+              <Download size={15} /> Export my data (JSON)
+            </button>
+
+            <button
+              type="button"
+              onClick={clearHistory}
+              disabled={privacyBusy}
+              className="secondary flex items-center gap-2 text-sm"
+            >
+              <Trash2 size={15} /> Clear mood &amp; feedback history
+            </button>
+
+            {!confirmDelete ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                disabled={privacyBusy}
+                className="rounded-full border border-[#e7c4bc] bg-[#fff5f2] px-4 py-2.5 text-sm font-semibold text-[#9a402c] transition hover:bg-[#ffe9e3]"
+              >
+                Delete account
+              </button>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#e7c4bc] bg-[#fff5f2] px-3 py-2 text-xs text-[#9a402c]">
+                <span>Permanently delete your account and all history?</span>
+                <button
+                  type="button"
+                  onClick={deleteAccount}
+                  disabled={privacyBusy}
+                  className="rounded-full bg-[#9a402c] px-3 py-1.5 font-semibold text-white"
+                >
+                  Confirm delete
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(false)}
+                  className="rounded-full border border-[#d8c7c2] bg-white px-3 py-1.5 font-semibold text-[#5f5f58]"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </div>
+
+          {privacyMessage && (
+            <p className="mt-4 rounded-xl bg-[#f4f3ee] p-3 text-sm text-[#5f5f58]">
+              {privacyMessage}
+            </p>
+          )}
         </section>
       </div>
     </AppShell>

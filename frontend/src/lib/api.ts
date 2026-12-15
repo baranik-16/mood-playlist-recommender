@@ -83,6 +83,12 @@ export const api = {
       Pick<User, "preferred_genres" | "preferred_languages" | "exploration_default">
     >,
   ) => request<User>("/users/me/preferences", { method: "PATCH", body: JSON.stringify(payload) }),
+  exportMyData: () => request<Record<string, unknown>>("/users/me/export"),
+  clearMyHistory: () =>
+    request<{ deleted_sessions: number; deleted_feedback: number }>("/users/me/history", {
+      method: "DELETE",
+    }),
+  deleteMyAccount: () => request<void>("/users/me", { method: "DELETE" }),
   generateRecommendations: (payload: {
     text: string;
     context: string;

@@ -1,9 +1,12 @@
+import time
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.core.observability import app_logger, metrics_registry
+from app.core.rate_limit import limit_recommendation_requests
 from app.db.session import get_db
 from app.models import MoodSession, RecommendationItem, RecommendationLog, User
 from app.schemas.recommendation import RecommendationRequest, RecommendationResponse
@@ -16,15 +19,25 @@ from app.services.recommendation_engine import recommendation_engine
 router = APIRouter(prefix="/recommendations", tags=["recommendations"])
 
 
-@router.post("/generate", response_model=RecommendationResponse)
+@router.post(
+    "/generate",
+    response_model=RecommendationResponse,
+    dependencies=[Depends(limit_recommendation_requests)],
+)
 def generate(
     payload: RecommendationRequest,
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> RecommendationResponse:
+    total_start = time.perf_counter()
+
+    infer_start = time.perf_counter()
     emotions, source, target = mood_engine.analyze(
         payload.text, payload.context, payload.transition_intent
     )
+    inference_ms = (time.perf_counter() - infer_start) * 1000.0
+    metrics_registry.record_emotion_inference(inference_ms)
+
     session = MoodSession(
         user_id=user.id,
         text_input=payload.text,
@@ -60,6 +73,7 @@ def generate(
         strict_languages = []
         language_mode = "preference" if user.preferred_languages else "none"
 
+    retrieve_start = time.perf_counter()
     candidates = catalog_service.retrieve(
         db,
         target=target,
@@ -67,8 +81,12 @@ def generate(
         preferred_languages=user.preferred_languages,
         count_hint=payload.count,
     )
+    retrieval_ms = (time.perf_counter() - retrieve_start) * 1000.0
+
     taste_profile = preference_profile_service.get_or_build(db, user.id)
     exposure_profile = preference_profile_service.recent_exposure(db, user.id)
+
+    rank_start = time.perf_counter()
     tracks = recommendation_engine.rank(
         candidates=candidates,
         source=source,
@@ -82,6 +100,7 @@ def generate(
         taste_profile=taste_profile,
         exposure_profile=exposure_profile,
     )
+    ranking_ms = (time.perf_counter() - rank_start) * 1000.0
 
     for rank, track in enumerate(tracks, start=1):
         item = RecommendationItem(
@@ -100,6 +119,31 @@ def generate(
 
     db.commit()
     catalog_status = catalog_service.status(db)
+    total_ms = (time.perf_counter() - total_start) * 1000.0
+    metrics_registry.record_recommendation(
+        retrieval_ms=retrieval_ms,
+        ranking_ms=ranking_ms,
+        total_ms=total_ms,
+    )
+    # Privacy-safe structured telemetry: raw mood text is NEVER logged.
+    app_logger.info(
+        "recommendation_generated",
+        extra={
+            "structured": {
+                "event": "recommendation_generated",
+                "context": payload.context.value,
+                "transition_intent": payload.transition_intent.value,
+                "language_mode": language_mode,
+                "model_backend": mood_engine.model_backend,
+                "candidate_pool_size": len(candidates),
+                "returned_tracks": len(tracks),
+                "inference_ms": round(inference_ms, 2),
+                "retrieval_ms": round(retrieval_ms, 2),
+                "ranking_ms": round(ranking_ms, 2),
+                "total_ms": round(total_ms, 2),
+            }
+        },
+    )
     return RecommendationResponse(
         session_id=session.id,
         recommendation_id=recommendation.id,

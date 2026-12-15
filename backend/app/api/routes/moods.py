@@ -1,9 +1,11 @@
+import time
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.core.observability import metrics_registry
 from app.db.session import get_db
 from app.models import MoodSession, User
 from app.schemas.mood import MoodAnalyzeRequest, MoodAnalyzeResponse
@@ -18,7 +20,9 @@ def analyze_mood(
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> MoodAnalyzeResponse:
+    infer_start = time.perf_counter()
     emotions, source, target = mood_engine.analyze(payload.text, payload.context, payload.transition_intent)
+    metrics_registry.record_emotion_inference((time.perf_counter() - infer_start) * 1000.0)
     session = MoodSession(
         user_id=user.id,
         text_input=payload.text,
