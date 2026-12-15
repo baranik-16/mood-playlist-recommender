@@ -4,7 +4,7 @@ import math
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -15,17 +15,11 @@ from app.models import (
     TrackCatalog,
     UserTasteProfileState,
 )
+from app.services.ranking_config import PERSONALIZATION_CONFIG
 
 
-PROFILE_VERSION = "taste-profile-v2-recency-context"
-ACTION_WEIGHTS = {
-    "like": 1.00,
-    "save": 1.30,
-    "open": 0.18,
-    "dislike": -1.10,
-    "skip": -0.82,
-    "replace": -0.92,
-}
+PROFILE_VERSION = PERSONALIZATION_CONFIG.profile_version
+ACTION_WEIGHTS = dict(PERSONALIZATION_CONFIG.action_weights)
 POSITIVE_ACTIONS = {"like", "save", "open"}
 NEGATIVE_ACTIONS = {"dislike", "skip", "replace"}
 FEATURES = (
@@ -81,7 +75,7 @@ class UserTasteProfile:
         # never dominates ranking. Around 12-15 meaningful weighted events the
         # profile becomes strongly trusted.
         mass = self.weighted_event_mass if self.weighted_event_mass > 0 else float(self.event_count)
-        return min(1.0, 1.0 - math.exp(-mass / 7.5))
+        return min(1.0, 1.0 - math.exp(-mass / PERSONALIZATION_CONFIG.strength_tau))
 
 
 @dataclass
@@ -106,9 +100,9 @@ class ExposureProfile:
 
 
 class PreferenceProfileService:
-    feedback_limit = 1000
-    recency_half_life_days = 45.0
-    exposure_half_life_days = 14.0
+    feedback_limit = PERSONALIZATION_CONFIG.feedback_limit
+    recency_half_life_days = PERSONALIZATION_CONFIG.recency_half_life_days
+    exposure_half_life_days = PERSONALIZATION_CONFIG.exposure_half_life_days
 
     def _feedback_rows(self, db: Session, user_id: str, limit: int | None = None):
         return db.execute(
@@ -166,7 +160,11 @@ class PreferenceProfileService:
         for feedback, track, mood_session in rows:
             base_weight = ACTION_WEIGHTS.get(feedback.action, 0.0)
             if feedback.value is not None:
-                base_weight += float(feedback.value) * 0.5
+                clamped_value = max(
+                    -PERSONALIZATION_CONFIG.max_feedback_value_abs,
+                    min(PERSONALIZATION_CONFIG.max_feedback_value_abs, float(feedback.value)),
+                )
+                base_weight += clamped_value * 0.5
             if abs(base_weight) < 1e-8:
                 continue
 
@@ -232,10 +230,18 @@ class PreferenceProfileService:
                 for feature in FEATURES
             }
 
-        profile.genre_affinity = _bounded_affinities(genre_raw)
-        profile.language_affinity = _bounded_affinities(language_raw)
-        profile.artist_affinity = _bounded_affinities(artist_raw, scale=2.2)
-        profile.context_affinity = _bounded_affinities(context_raw)
+        profile.genre_affinity = _bounded_affinities(
+            genre_raw, scale=PERSONALIZATION_CONFIG.affinity_scale
+        )
+        profile.language_affinity = _bounded_affinities(
+            language_raw, scale=PERSONALIZATION_CONFIG.affinity_scale
+        )
+        profile.artist_affinity = _bounded_affinities(
+            artist_raw, scale=PERSONALIZATION_CONFIG.artist_affinity_scale
+        )
+        profile.context_affinity = _bounded_affinities(
+            context_raw, scale=PERSONALIZATION_CONFIG.affinity_scale
+        )
         profile.weighted_event_mass = round(profile.weighted_event_mass, 6)
         profile.last_feedback_at = newest_feedback
         return profile
@@ -302,6 +308,12 @@ class PreferenceProfileService:
         if state is not None and state.profile_version == PROFILE_VERSION:
             return self._from_state(state)
         return self.rebuild_and_persist(db, user_id)
+
+    def reset_for_user(self, db: Session, user_id: str) -> None:
+        db.execute(
+            delete(UserTasteProfileState).where(UserTasteProfileState.user_id == user_id)
+        )
+        db.flush()
 
     def recent_exposure(
         self,
