@@ -3,7 +3,18 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.session import Base
@@ -29,6 +40,9 @@ class User(Base):
     exploration_default: Mapped[float] = mapped_column(Float, default=0.35)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=True
+    )
 
     mood_sessions: Mapped[list[MoodSession]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
@@ -36,13 +50,24 @@ class User(Base):
     spotify_connection: Mapped[SpotifyConnection | None] = relationship(
         back_populates="user", cascade="all, delete-orphan", uselist=False
     )
+    taste_profile: Mapped[UserTasteProfileState | None] = relationship(
+        back_populates="user", cascade="all, delete-orphan", uselist=False
+    )
+    feedback_events: Mapped[list[Feedback]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
 
 
 class MoodSession(Base):
     __tablename__ = "mood_sessions"
+    __table_args__ = (
+        Index("ix_mood_sessions_user_created", "user_id", "created_at"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
     text_input: Mapped[str] = mapped_column(Text)
     context: Mapped[str] = mapped_column(String(40), index=True)
     transition_intent: Mapped[str] = mapped_column(String(40), index=True)
@@ -64,10 +89,13 @@ class MoodSession(Base):
 
 class RecommendationLog(Base):
     __tablename__ = "recommendation_logs"
+    __table_args__ = (
+        Index("ix_recommendation_logs_session_created", "mood_session_id", "created_at"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     mood_session_id: Mapped[str] = mapped_column(
-        ForeignKey("mood_sessions.id"), index=True
+        ForeignKey("mood_sessions.id", ondelete="CASCADE"), index=True
     )
     exploration: Mapped[float] = mapped_column(Float)
     requested_count: Mapped[int] = mapped_column(Integer)
@@ -84,10 +112,13 @@ class RecommendationLog(Base):
 
 class RecommendationItem(Base):
     __tablename__ = "recommendation_items"
+    __table_args__ = (
+        Index("ix_recommendation_items_rec_rank", "recommendation_id", "rank"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     recommendation_id: Mapped[str] = mapped_column(
-        ForeignKey("recommendation_logs.id"), index=True
+        ForeignKey("recommendation_logs.id", ondelete="CASCADE"), index=True
     )
     track_id: Mapped[str] = mapped_column(String(100), index=True)
     track_name: Mapped[str] = mapped_column(String(255))
@@ -101,19 +132,38 @@ class RecommendationItem(Base):
     spotify_resolution: Mapped[SpotifyTrackResolution | None] = relationship(
         back_populates="recommendation_item", cascade="all, delete-orphan", uselist=False
     )
+    feedback_events: Mapped[list[Feedback]] = relationship(
+        back_populates="recommendation_item", cascade="all, delete-orphan"
+    )
 
 
 class Feedback(Base):
     __tablename__ = "feedback"
+    __table_args__ = (
+        Index("ix_feedback_user_created", "user_id", "created_at"),
+        UniqueConstraint(
+            "user_id",
+            "recommendation_item_id",
+            "action",
+            name="uq_feedback_user_item_action",
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
     recommendation_item_id: Mapped[str] = mapped_column(
-        ForeignKey("recommendation_items.id"), index=True
+        ForeignKey("recommendation_items.id", ondelete="CASCADE"), index=True
     )
     action: Mapped[str] = mapped_column(String(30), index=True)
     value: Mapped[float | None] = mapped_column(Float, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    user: Mapped[User] = relationship(back_populates="feedback_events")
+    recommendation_item: Mapped[RecommendationItem] = relationship(
+        back_populates="feedback_events"
+    )
 
 
 class UserTasteProfileState(Base):
@@ -128,7 +178,9 @@ class UserTasteProfileState(Base):
     __tablename__ = "user_taste_profiles"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), unique=True, index=True)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True
+    )
     profile_version: Mapped[str] = mapped_column(String(80), default="taste-profile-v2")
     event_count: Mapped[int] = mapped_column(Integer, default=0)
     positive_count: Mapped[int] = mapped_column(Integer, default=0)
@@ -151,6 +203,8 @@ class UserTasteProfileState(Base):
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, index=True
     )
 
+    user: Mapped[User] = relationship(back_populates="taste_profile")
+
 
 class SpotifyConnection(Base):
     """Per-user Spotify OAuth credentials.
@@ -163,7 +217,7 @@ class SpotifyConnection(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     user_id: Mapped[str] = mapped_column(
-        ForeignKey("users.id"), unique=True, index=True
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True
     )
     spotify_account_id: Mapped[str | None] = mapped_column(
         String(120), nullable=True, index=True
@@ -191,7 +245,7 @@ class SpotifyTrackResolution(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     recommendation_item_id: Mapped[str] = mapped_column(
-        ForeignKey("recommendation_items.id"), unique=True, index=True
+        ForeignKey("recommendation_items.id", ondelete="CASCADE"), unique=True, index=True
     )
     spotify_track_id: Mapped[str] = mapped_column(String(120), index=True)
     spotify_uri: Mapped[str] = mapped_column(String(180))
@@ -213,6 +267,10 @@ class TrackCatalog(Base):
     """
 
     __tablename__ = "track_catalog"
+    __table_args__ = (
+        Index("ix_track_catalog_lang_val_eng", "language", "valence", "energy"),
+        Index("ix_track_catalog_val_eng", "valence", "energy"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     track_id: Mapped[str] = mapped_column(String(120), unique=True, index=True)
