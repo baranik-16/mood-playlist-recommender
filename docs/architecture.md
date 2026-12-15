@@ -1,53 +1,67 @@
-# Architecture — v0.5
+# Architecture
 
-```text
-Next.js 16 / React 19
-        │
-        ▼
-FastAPI
-  ├── JWT auth / explicit preferences
-  ├── GoEmotions transformer runtime
-  ├── Mood transition service
-  ├── Catalogue retrieval service
-  ├── Persistent taste-profile service
-  │     ├── recency-weighted feedback
-  │     ├── positive/negative centroids
-  │     ├── artist/genre/language affinity
-  │     └── context-specific centroids
-  ├── Recent-exposure / repeat suppression
-  ├── Hybrid recommendation ranker
-  ├── MMR diversity reranker
-  └── Spotify OAuth / resolution / export
-        │
-        ▼
-SQLAlchemy persistence
-  ├── users
-  ├── mood_sessions
-  ├── recommendation_logs/items
-  ├── feedback
-  ├── user_taste_profiles
-  ├── spotify_connections/resolutions
-  └── track_catalog
+## System Overview
+
+The **AI-Powered Mood-Based Music Recommendation Platform** combines transformer-based multi-label emotion detection, continuous valence/arousal mood transitions, SQL-indexed multilingual candidate retrieval, persistent recency-weighted personalization, NumPy-vectorized hybrid ranking + MMR diversity reranking, and OAuth-based Spotify playlist export.
+
+```mermaid
+flowchart TD
+    User["User (Web Browser)"] --> FE["Next.js 16 / React 19 / TypeScript"]
+    FE -->|"HTTPS + Bearer JWT"| API["FastAPI Backend (v1.0.0)"]
+
+    subgraph Core["FastAPI Services"]
+        API --> MW["Observability & Rate-Limit Middleware"]
+        MW --> Auth["JWT Auth & Privacy Controls"]
+        MW --> Emotion["GoEmotions Transformer Runtime<br/>(Local -> HF Hub -> Transparent Rules Fallback)"]
+        Emotion --> VA["Continuous Valence/Arousal<br/>+ Transition & Context Engine"]
+        VA --> Lang["Language Intent Parser<br/>(Prompt > Session > Saved > All)"]
+        Lang --> Ret["SQL Bounding-Box Retrieval<br/>(Composite Indexes on 55k Catalogue)"]
+        Ret --> Taste["Persistent Taste Profile<br/>(45d Recency Decay + Context Centroids)"]
+        Ret --> Exp["Exposure Tracker<br/>(14d Repeat Decay)"]
+        Taste --> Rank["NumPy Vectorized Hybrid Ranker<br/>+ Incremental MMR Diversity"]
+        Exp --> Rank
+        Rank --> Explain["Signal-Grounded Explainer<br/>('Why this song?')"]
+        Explain --> Spotify["Spotify OAuth / Track Resolution / Export"]
+    end
+
+    Auth --> DB[("PostgreSQL / SQLite<br/>(Alembic Migrations)")]
+    Ret --> DB
+    Taste --> DB
+    Exp --> DB
+    Spotify --> DB
+    Spotify -.->|"OAuth 2.0 Authorization Code"| SpotifyAPI["Spotify Web API"]
 ```
 
-## Recommendation request path
+## Request Lifecycle (`/api/v1/recommendations/generate`)
 
-1. Transformer predicts multi-label emotion probabilities and current valence/arousal.
-2. Transition intent + context produce the target mood.
-3. Language intent resolves prompt > session > saved preference.
-4. Catalogue retrieval returns a bounded candidate pool.
-5. Persistent taste profile provides global and context-specific preference signals.
-6. Recent recommendation exposure provides track/artist repeat pressure.
-7. v0.5 hybrid ranker scores mood, context, taste, language, discovery, freshness and quality.
-8. MMR selection balances relevance and diversity.
-9. Ranked items are persisted, explained and optionally resolved/exported through Spotify.
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant FE as Next.js Frontend
+    participant API as FastAPI
+    participant ML as GoEmotions Transformer
+    participant DB as PostgreSQL / SQLite
+    participant RE as Vectorized Ranker
 
-## Personalization safeguards
+    U->>FE: Enter free-text mood + transition + context + discovery
+    FE->>API: POST /api/v1/recommendations/generate (JWT)
+    API->>ML: Predict 28-label GoEmotions probabilities
+    ML-->>API: Multi-label emotions -> source (valence, arousal)
+    API->>API: Apply transition intent + context -> target (valence, arousal)
+    API->>API: Resolve language precedence (Prompt > Session > Saved)
+    API->>DB: Bounding-box SQL retrieval (indexed valence/energy/language)
+    DB-->>API: Bounded candidate pool (~200-970 tracks)
+    API->>DB: Load persisted UserTasteProfile + recent exposure
+    API->>RE: Vectorized base scoring + incremental MMR diversity rerank
+    RE-->>API: Top-K tracks + real score breakdowns + explanations
+    API->>DB: Persist MoodSession, RecommendationLog, RecommendationItems
+    API-->>FE: Structured RecommendationResponse + latency telemetry headers
+```
 
-- A single action cannot dominate ranking; profile strength rises gradually.
-- Repeated identical action clicks are deduplicated during profile construction.
-- Affinities are bounded with a saturating transform.
-- Recent interactions decay less than older interactions.
-- Context-specific learning only influences contexts where the user has relevant history.
-- Repeat suppression scales with the Familiar ↔ Discover control.
-- The product does not claim held-out ranking metrics until the logged data supports them.
+## Key Design Decisions
+
+1. **Continuous Valence/Arousal over Rigid Buckets:** Historical clustering (GMM silhouette `0.0596`) showed sharp four-class boundaries distort nuanced emotional states. Mapping 28 GoEmotions probabilities onto continuous `(valence, arousal)` coordinates enables smooth transitions (`match`, `calm`, `uplift`, `energize`, `focus`, `surprise`).
+2. **Centralized Configuration (`app/services/ranking_config.py`):** All base ranking weights, context heuristics, MMR parameters, and personalization decay constants live in typed dataclasses validated to sum to `1.0`.
+3. **Stable Internal Track IDs:** Recommendation items and feedback reference internal `track_id` values independent of Spotify track IDs, keeping historical feedback joinable across seed-to-full catalogue upgrades.
+4. **Transparent Model Fallback:** `ResilientEmotionModel` prioritizes a locally exported checkpoint (`transformer-local`), then Hugging Face `SamLowe/roberta-base-go_emotions` (`transformer-hub`, checking local cache first), and falls back to `rules` only when explicitly permitted—always surfacing `active_backend` and `using_fallback` to the API and UI.
+5. **Privacy-by-Design Observability:** Structured JSON logs record request IDs, status codes, and latency metrics (`inference_ms`, `retrieval_ms`, `ranking_ms`, `total_ms`) while redacting raw mood text, passwords, JWTs, and OAuth tokens.

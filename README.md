@@ -1,235 +1,148 @@
-# Mood Playlist — AI Mood-to-Music Recommendation App
+# AI-Powered Mood-Based Music Recommendation Platform
 
-A production-oriented rebuild of the original Google Colab **Mood Based Playlist Generator**. The application accepts natural-language mood input, performs multi-label GoEmotions inference, maps emotions into continuous valence/arousal coordinates, applies a desired mood transition and listening context, retrieves from a multilingual music catalogue, personalizes ranking from first-party feedback, and exports playlists to Spotify.
+An end-to-end machine learning and hybrid recommender platform that translates natural-language emotional descriptions into continuous valence/arousal mood targets, applies intentional mood transitions and listening contexts, retrieves and ranks tracks across a **55,132-track multilingual catalogue** (English, Tamil, Telugu, Hindi), adapts gradually via first-party feedback personalization, explains every recommendation transparently, and exports playlists to Spotify via OAuth.
 
-## v0.5 — Persistent feedback-driven personalization
+---
 
-v0.5 upgrades the lightweight feedback weighting from v0.4 into a persistent personalization subsystem.
+## Key Features
 
-### What changed
+- **Transformer Multi-Label Emotion Detection:** Uses Hugging Face **`SamLowe/roberta-base-go_emotions`** (or a locally exported fine-tuned checkpoint) to predict 28 GoEmotions probabilities, with a transparent, user-visible deterministic rules fallback if transformer inference is unavailable.
+- **Continuous Valence–Arousal & Mood Transitions:** Maps 28 emotion probabilities onto continuous `(valence, arousal)` coordinates and transitions smoothly toward **Match my mood**, **Calm me down**, **Cheer me up**, **Energize me**, **Help me focus**, or **Surprise me**.
+- **Multilingual Hard & Soft Language Controls:** Supports **English, Tamil, Telugu, and Hindi** with strict precedence: *explicit prompt language (hard) > session selector (hard) > saved language preferences (soft ≥50% quota) > full catalogue*.
+- **Context-Aware Hybrid Ranking + MMR Diversity:** NumPy-vectorized ranker (`hybrid-mood-ranker-v7-vectorized`) combining target mood (`38%`), learned + saved taste (`18%`), context compatibility (`14%`), language (`8%`), Familiar ↔ Discover (`7%`), source mood continuity (`6%`), repeat freshness (`6%`), and quality (`3%`), followed by incremental Maximal Marginal Relevance diversity reranking.
+- **Persistent Recency-Weighted Personalization (`/taste`):** Persists per-user positive/negative 6D audio centroids, context-specific taste centroids (separating e.g. Gym vs. Studying preferences), `tanh`-bounded artist/genre/language/context affinities (45-day half-life), and repeat-exposure suppression (14-day half-life).
+- **Signal-Grounded Explanations ("Why this song?"):** Explains every recommended track directly from its real ranking breakdown and feature provenance (`dataset-derived audio features` vs. `curated development mood features`).
+- **Spotify OAuth Integration:** Authorization Code flow with signed JWT state, Fernet-encrypted token storage, exact track resolution, and private playlist export (recording idempotent `save` signals). Never asks for Spotify passwords.
+- **Privacy, Security & Observability:** Argon2 password hashing, JWT auth, rate limiting, structured JSON logging that redacts raw mood text and secrets, latency telemetry (`/health`, `/health/metrics`), plus one-click **Export my data (JSON)**, **Clear mood history**, and **Delete account** controls.
 
-- Added a persistent `user_taste_profiles` table.
-- Feedback profiles are rebuilt after valid user actions and reused during ranking.
-- Feedback is recency-weighted; recent actions matter more than old ones.
-- Duplicate clicks for the same recommendation/action are deduplicated during learning.
-- Learns positive and negative feature centroids across valence, energy, danceability, acousticness, instrumentalness and speechiness.
-- Learns bounded artist, genre, language and context affinities.
-- Learns **context-specific taste**, so gym preferences can differ from study/relaxation preferences.
-- Adds recent track/artist exposure tracking and repeat suppression.
-- Repeat suppression is stronger toward the **Discover** end and softer toward **Familiar**.
-- Ranker upgraded to `hybrid-mood-ranker-v6-personalized`.
-- Added `repeat_freshness` to the explainable recommendation score.
-- Added a dedicated **Taste profile** page with profile strength, learned feature preferences, affinities and evaluation readiness.
-- Exporting a generated playlist to Spotify records one idempotent `save` signal per exported track so explicit saves contribute to personalization.
-- Added safe behavioral diagnostics without falsely claiming Precision@K/NDCG before enough held-out relevance data exists.
+---
 
-## Product flow
+## Architecture
 
-```text
-User text
-   ↓
-GoEmotions transformer
-   ↓
-Multi-label emotion probabilities
-   ↓
-Current valence / arousal
-   ↓
-Desired mood transition + context
-   ↓
-Target mood
-   ↓
-English / Tamil / Telugu / Hindi catalogue retrieval
-   ↓
-Language constraints / preferences
-   ↓
-Persistent first-party taste profile
-   ↓
-Recent exposure / repeat suppression
-   ↓
-Hybrid ranking + MMR diversity
-   ↓
-Explainable playlist
-   ↓
-Spotify track links / playlist export
-   ↓
-Like / Save / Open / Skip / Dislike / Replace
-   ↓
-Updated taste profile
+```mermaid
+flowchart LR
+    UI["Next.js 16 / React 19 / TypeScript"] -->|JWT + HTTPS| API["FastAPI Backend"]
+    API --> NLP["GoEmotions Transformer<br/>(RoBERTa / Local)"]
+    NLP --> VA["Valence / Arousal<br/>Transition + Context"]
+    VA --> SQL["SQL Bounding-Box Retrieval<br/>(55,132 Tracks, Indexed)"]
+    SQL --> RANK["NumPy Hybrid Ranker<br/>+ Incremental MMR"]
+    TASTE["Persistent Taste Profile<br/>& 14d Exposure Decay"] --> RANK
+    RANK --> DB[("PostgreSQL 17 / SQLite<br/>(Alembic Migrations)")]
+    RANK --> SP["Spotify OAuth<br/>Resolution & Export"]
 ```
 
-## Recommendation ranking
+Detailed diagrams and subsystem docs:
+- [Architecture](docs/architecture.md) · [Database & Migrations](docs/database.md) · [API Reference](docs/api.md)
+- [ML & Emotion Modelling](docs/ml.md) · [Recommender & Personalization](docs/recommender.md) · [Evaluation & Benchmarks](docs/evaluation.md)
+- [Privacy & Security](docs/privacy-security.md) · [Deployment Guide](docs/deployment.md) · [Git Workflow](docs/git-workflow.md)
+- [Final-Year Project Technical Report](docs/project-report.md) · [Current-State Audit](docs/current-state.md)
 
-v0.5 base relevance weights:
+---
 
-- target mood — 38%
-- source mood continuity — 6%
-- context compatibility — 14%
-- saved + learned taste — 18%
-- language — 8%
-- Familiar ↔ Discover — 7%
-- repeat freshness — 6%
-- popularity / quality — 3%
+## Technology Stack
 
-MMR-style diversity is applied during selection after base scoring.
+| Layer | Technologies |
+| --- | --- |
+| **Frontend** | Next.js 16, React 19, TypeScript, Tailwind CSS 4, Motion, Lucide Icons |
+| **Backend** | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic, NumPy, Argon2, PyJWT, Cryptography (Fernet) |
+| **Machine Learning** | PyTorch, Hugging Face Transformers (`SamLowe/roberta-base-go_emotions`), scikit-learn |
+| **Databases** | PostgreSQL 17 (production/Docker), SQLite (zero-setup local dev) |
+| **External APIs** | Spotify Web API (OAuth 2.0 Authorization Code flow) |
+| **DevOps & CI** | Docker, Docker Compose, GitHub Actions CI (with PostgreSQL migration checks), Render/Vercel blueprints |
 
-## Personalization behavior
+---
 
-Positive signals:
+## Local Setup (Windows PowerShell / Cross-Platform)
 
-- Like
-- Save
-- Open on Spotify
-
-Negative signals:
-
-- Dislike
-- Skip
-- Replace
-
-The taste model learns gradually rather than allowing one click to dominate ranking. It stores only derived preference aggregates plus the app's own feedback history; Spotify passwords are never received, and Spotify content is not used to train the emotion model.
-
-## Languages
-
-Language intent priority:
-
-1. language explicitly written in the mood request — hard constraint
-2. session language selection — hard constraint
-3. saved language interests — soft preference
-4. no preference — complete catalogue eligible
-
-Examples:
-
-- `I want sad Tamil songs` → Tamil-only mood-matched playlist
-- `Give me energetic Hindi songs for the gym` → Hindi-only high-energy playlist
-- saved Telugu preference + generic mood request → Telugu strongly represented with optional discovery
-
-## Emotion model
-
-Runtime order:
-
-1. local `ml/artifacts/go_emotion_model_final/` when present
-2. Hugging Face `SamLowe/roberta-base-go_emotions`
-3. explicit rules fallback only when transformer loading fails and fallback is enabled
-
-Historical notebook baseline stored in `ml/artifacts/notebook_baseline_manifest.json`:
-
-- DistilBERT GoEmotions
-- 168,980 train / 42,245 test rows
-- Micro F1 0.3650
-- Precision 0.6143
-- Recall 0.2597
-- Subset accuracy 0.2410
-
-These are original notebook results, not newly recomputed v0.5 metrics.
-
-## Catalogue
-
-The bundled seed works without a download. The large catalogue is created by:
+### 1. Clone & Configure Environment
 
 ```powershell
-.\scripts\setup-catalog.ps1
+git clone https://github.com/baranik-16/mood-playlist-recommender.git
+cd mood-playlist-recommender
+Copy-Item backend\.env.example backend\.env
+Copy-Item frontend\.env.example frontend\.env.local
 ```
 
-Generated full catalogue files are intentionally excluded from Git. `feature_source` keeps imported dataset audio features distinct from curated development proxy metadata.
+Edit `backend/.env` to set a strong `SECRET_KEY` (and optional `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REDIRECT_URI=http://127.0.0.1:8000/api/v1/spotify/callback`).
 
-## Repository structure
-
-```text
-mood-playlist-app-v0.5/
-├── backend/
-│   ├── app/
-│   │   ├── api/
-│   │   ├── core/
-│   │   ├── db/
-│   │   ├── ml/
-│   │   ├── models/
-│   │   ├── schemas/
-│   │   └── services/
-│   ├── data/
-│   ├── scripts/
-│   │   ├── build_catalog.py
-│   │   ├── evaluate_recommender.py
-│   │   └── evaluate_personalization.py
-│   └── tests/
-├── frontend/
-├── ml/
-├── notebooks/
-├── docs/
-├── scripts/
-└── docker-compose.yml
-```
-
-## Upgrade from v0.4
-
-Preserve these files from the verified v0.4 backend:
-
-```text
-backend/.env
-backend/mood_playlist.db
-```
-
-Keep the same `SECRET_KEY` with the existing database because stored Spotify OAuth tokens are encrypted with it.
-
-v0.5 only adds an additive `user_taste_profiles` table, so the local startup `create_all()` path creates it automatically. Existing feedback is incorporated when the profile is first requested or rebuilt.
-
-## Local setup
-
-From the project root:
+### 2. Backend, Migrations, ML & Full Catalogue Setup
 
 ```powershell
 .\scripts\setup-backend.ps1
 .\scripts\setup-ml.ps1
+.\scripts\prefetch-emotion-model.ps1
+
+# Apply Alembic database migrations
+cd backend
+.\venv\Scripts\python.exe scripts\migrate.py
+cd ..
+
+# Optional (recommended): build & import the 55,132-track multilingual catalogue
 .\scripts\setup-catalog.ps1
 ```
 
-Frontend:
+*(Without `setup-catalog.ps1`, the backend automatically seeds the bundled 134-track multilingual catalogue so the app runs immediately.)*
+
+### 3. Frontend Setup & Launch
 
 ```powershell
+# Terminal 1 — Backend (http://127.0.0.1:8000)
+cd backend
+.\venv\Scripts\Activate.ps1
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+
+# Terminal 2 — Frontend (http://localhost:3000)
 cd frontend
 npm install
 npm run dev
 ```
 
-Backend:
+### 4. Docker Compose (PostgreSQL + Backend + Frontend)
 
 ```powershell
-cd backend
-venv\Scripts\Activate.ps1
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+docker compose up --build
 ```
 
-Open `http://localhost:3000`.
+---
 
-## Verification
+## Verification, Testing & Evaluation
 
-Run from the project root:
+Run the complete 9-step fail-fast verification suite from the repository root:
 
 ```powershell
 .\scripts\verify.ps1
 ```
 
-The v0.5 verification pipeline checks:
+Checks executed:
+1. Python syntax compilation (`backend` + `ml`)
+2. Alembic database migrations (`scripts/migrate.py`)
+3. Full backend pytest suite (44 tests covering auth, authorization, E2E flow, privacy export/delete, Spotify mocking, migrations, personalization edge cases, IR metrics, and latency budgets)
+4. Offline recommender constraint, diversity, coverage, and latency evaluation (`scripts/evaluate_offline_recommender.py`)
+5. Synthetic personalization engineering sanity evaluation (`scripts/evaluate_personalization.py`)
+6. PyTorch + Transformers dependency verification
+7. Frontend ESLint (`npm run lint`)
+8. Frontend TypeScript check (`npx tsc --noEmit`)
+9. Frontend production build (`npm run build`)
 
-1. Python/ML syntax
-2. backend tests
-3. catalogue constraint/diversity sanity evaluation
-4. personalization engineering sanity evaluation
-5. transformer dependency/runtime status
-6. frontend lint
-7. production Next.js build
+### Verified Engineering Metrics (55,132-Track Catalogue)
 
-The synthetic personalization evaluator validates engineering behavior only. It does **not** claim user-relevance metrics.
+- **Language constraint precision:** `1.0000` across Tamil, Hindi, Telugu, and English scenarios
+- **Artist diversity:** `100%` unique artists (`12/12`, max 1 track per artist) across all 6 benchmark scenarios
+- **Context separation:** Gym mean energy `0.8813` vs. Studying mean energy `0.2405`
+- **Retrieval + Ranking Latency:** Retrieval p50 `27.65 ms` (p95 `62.86 ms`), vectorized NumPy ranking + MMR p50 `11.04 ms` (p95 `12.05 ms`) — an **11.5× ranking speedup** over the v0.5 Python baseline
+- **Offline User Relevance (`Precision@K`, `Recall@K`, `NDCG@K`, `MAP@K`, `MRR@K`):** Implemented with leakage-free chronological train/test splits; explicitly reports `insufficient_data` until ≥30 real first-party user feedback events exist rather than fabricating scores.
 
-## Git checkpoints
+### ML Integrity Note
 
-See `docs/git-workflow.md`. The intended process is:
+- Currently deployed emotion model: **`SamLowe/roberta-base-go_emotions`** (`active_backend: "transformer-hub"`, uniform `0.5` thresholds in `ml/artifacts/emotion_thresholds.json`; leakage-free validation tuning script provided in `ml/scripts/tune_thresholds.py`).
+- Historical Colab DistilBERT GoEmotions run (`micro F1: 0.3650`, `precision: 0.6143`, `recall: 0.2597`) is tracked separately in `ml/artifacts/notebook_baseline_manifest.json` and never conflated with the deployed RoBERTa model.
+- Early notebook 99–100% audio-mood classifier scores were caused by target leakage (`valence`/`energy` used to derive labels and reused as features) and are explicitly excluded; corrected non-leaky baselines scored ~68–69% accuracy (GMM silhouette `0.0596`), motivating continuous valence/arousal modelling.
 
-```text
-finish engineering release → verify → commit/push → tag stable checkpoint → start next release
-```
+---
 
-Secrets, local databases, virtual environments, model weights, node modules, Next.js output and generated catalogue files are excluded by `.gitignore`.
+## Limitations & Future Work
 
-## Current next step after v0.5
-
-Move persistence to PostgreSQL with Alembic migrations, then add CI/CD, deployment configuration, monitoring and final portfolio documentation.
+- Real multi-user feedback collection to unlock held-out chronological `NDCG@K` / `Precision@K` evaluation and offline weight optimization.
+- Executing `ml/scripts/tune_thresholds.py` against the official GoEmotions validation split to replace uniform `0.5` thresholds with empirically tuned per-label thresholds.
+- Expanding multilingual emotion inference beyond English mood text using fine-tuned multilingual transformers (e.g., XLM-RoBERTa).
+- Scaling retrieval beyond 500k+ tracks using PostgreSQL `pgvector` or FAISS approximate nearest-neighbor indexing.
