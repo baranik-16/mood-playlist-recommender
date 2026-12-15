@@ -7,7 +7,7 @@ from pathlib import Path
 from threading import Lock
 from typing import Protocol
 
-from app.core.config import settings
+from app.core.config import resolve_backend_path, settings
 from app.ml.constants import GO_EMOTIONS_LABELS
 from app.schemas.mood import EmotionScore
 
@@ -27,12 +27,7 @@ class EmotionModel(Protocol):
 
 
 def _resolve_path(value: str | None) -> Path | None:
-    if not value:
-        return None
-    path = Path(value).expanduser()
-    if not path.is_absolute():
-        path = (Path.cwd() / path).resolve()
-    return path
+    return resolve_backend_path(value)
 
 
 def load_thresholds(path: str | None) -> dict[str, float]:
@@ -185,8 +180,22 @@ class TransformerEmotionModel:
                 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
                 source, source_kind = self._source()
-                tokenizer = AutoTokenizer.from_pretrained(source)
-                model = AutoModelForSequenceClassification.from_pretrained(source)
+                if source_kind == "local":
+                    tokenizer = AutoTokenizer.from_pretrained(source, local_files_only=True)
+                    model = AutoModelForSequenceClassification.from_pretrained(
+                        source, local_files_only=True
+                    )
+                else:
+                    # Prefer local Hugging Face cache first so offline/CI/restarts
+                    # load immediately without waiting on hub network retries.
+                    try:
+                        tokenizer = AutoTokenizer.from_pretrained(source, local_files_only=True)
+                        model = AutoModelForSequenceClassification.from_pretrained(
+                            source, local_files_only=True
+                        )
+                    except OSError:
+                        tokenizer = AutoTokenizer.from_pretrained(source)
+                        model = AutoModelForSequenceClassification.from_pretrained(source)
                 model.eval()
 
                 requested = self.device_setting.lower().strip()

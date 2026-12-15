@@ -2,7 +2,7 @@ from pathlib import Path
 
 from fastapi import APIRouter
 
-from app.core.config import settings
+from app.core.config import resolve_backend_path, settings
 from app.schemas.model import EmotionModelStatusResponse
 from app.services.mood_engine import mood_engine
 
@@ -10,12 +10,8 @@ router = APIRouter(prefix="/models", tags=["models"])
 
 
 def _configured_file_exists(value: str | None) -> bool:
-    if not value:
-        return False
-    path = Path(value).expanduser()
-    if not path.is_absolute():
-        path = (Path.cwd() / path).resolve()
-    return path.exists()
+    resolved = resolve_backend_path(value)
+    return bool(resolved and resolved.exists())
 
 
 @router.get("/emotion/status", response_model=EmotionModelStatusResponse)
